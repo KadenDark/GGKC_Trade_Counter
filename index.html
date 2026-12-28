@@ -1,0 +1,415 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>GGKC trade counter</title>
+<meta name="claude:search" content="A trading card trade-in tool for the counter at a game store. Staff paste or load a whole stack of cards and it sorts them into worth taking, needs a sales check, bulk and duds, or they enter one card at a time. It gives one verdict for the whole list from the price trend and recent sales, and suggests a store credit offer based on how fast the card moves, then says whether copies go to the store case, TCGplayer or bulk. Looks up market prices by card name from TCGCSV price lists. Saves a shared trade log with a to-list queue and editable trade rules. Black and charcoal with yellow accents. Also a trade-in calculator or card intake app.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Oswald:wght@400;500;600&family=Archivo+Narrow:wght@400;500;600;700&display=swap">
+<style>
+:root{color-scheme:dark;--bg:#000;--ink:#fff;--soft:#14161f;--line:#6f7588;--edge:#2a2e3d;--mute:#b4b9c8;--tag:#ffcb32;--red:#ff8d97;--blue:#8fbcff}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 "Archivo Narrow","Arial Narrow",system-ui,sans-serif;letter-spacing:.02em;overflow-x:clip}
+h1,h2,.big{font-family:Oswald,"Arial Narrow",sans-serif;font-weight:500;line-height:1.15;letter-spacing:0;margin:0}
+h2{font-size:26px}p{margin:0}
+.w{max-width:1240px;margin:auto;padding:0 max(16px,3vw)}
+label,.lab{display:block;font-size:14px;font-weight:600;margin-bottom:4px}
+input,select,button{font:inherit;color:inherit;min-height:44px;border-radius:6px}
+input:not([type=radio],[type=checkbox]),select{width:100%;font-size:16px;padding:8px 10px;border:1.5px solid var(--line);background:#000}
+input[type=checkbox]{min-height:0;width:22px;height:22px;accent-color:var(--tag);flex:none;margin:0}
+button{border:1.5px solid var(--ink);background:transparent;padding:8px 16px;font-weight:600;cursor:pointer}
+button.go{background:var(--tag);border-color:var(--tag);color:#000;border-radius:99px;padding:8px 24px;font-weight:700}button:disabled{opacity:.5;cursor:not-allowed}
+button.txt{border:0;padding:8px;text-decoration:underline;text-underline-offset:3px}
+a{color:var(--blue)}:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+.seg{display:flex;flex-wrap:wrap;gap:6px;border:0;padding:0;margin:0}.seg legend{font-size:14px;font-weight:600;margin-bottom:4px;padding:0}
+.seg label{position:relative;margin:0;font-size:16px}.seg input{position:absolute;inset:0;opacity:0;width:100%;height:100%;margin:0;cursor:pointer}
+.seg span{display:grid;place-items:center;min-height:44px;padding:0 14px;border:1.5px solid var(--line);border-radius:6px}
+.seg :checked+span{background:var(--tag);color:#000;border-color:var(--tag);font-weight:700}.seg :focus-visible+span{outline:3px solid var(--blue);outline-offset:2px}
+.row{display:flex;flex-wrap:wrap;gap:12px;align-items:center}.mute{color:var(--mute);font-size:14px}[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+
+<style>
+header{background:#07080c;border-bottom:1px solid var(--edge)}header .w{display:flex;flex-wrap:wrap;align-items:end;justify-content:space-between;gap:8px 24px;padding-top:18px}
+header h1{font-size:34px;padding-bottom:12px}nav{display:flex}nav button{border:0;border-radius:6px 6px 0 0;padding:8px 16px;font:500 16px Oswald,"Arial Narrow",sans-serif;text-transform:uppercase;border-bottom:3px solid transparent}
+nav [aria-selected=true]{color:var(--tag);border-color:var(--tag)}
+#note{background:var(--soft);padding:10px 0}
+</style>
+<header><div class="w"><h1>GGKC trade counter</h1><nav role="tablist" aria-label="Views">
+<button role="tab" id="t-buy" aria-controls="v-buy" aria-selected="true">Trade</button><button role="tab" id="t-log" aria-controls="v-log" aria-selected="false">Trade log</button><button role="tab" id="t-rules" aria-controls="v-rules" aria-selected="false">Rules</button></nav></div></header>
+<div id="note" role="status" hidden><div class="w" id="notetext"></div></div>
+
+<style>
+#v-buy>section,#rules>div:not(.row),#sales,#lists{background:var(--soft);border:1px solid var(--edge);border-radius:12px;padding:20px}
+#v-buy{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:20px;padding-block:26px 60px}
+#card{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:14px}#card>*{grid-column:span 6}#card>.h{grid-column:span 3}#card>.t{grid-column:span 2}
+#verdict{background:var(--tag);color:#000;border-radius:10px;padding:18px 20px;display:grid;gap:14px}
+#verdict .top{display:flex;flex-wrap:wrap;gap:6px 30px;align-items:end}#verdict .big{font-size:clamp(44px,7vw,68px)}
+#v-head{font-weight:700;font-size:18px}
+#meter{display:grid;grid-template-columns:repeat(4,1fr);gap:4px}#meter div{border-top:10px solid #0003;padding-top:5px;font-size:14px;line-height:1.25}#meter .on{border-color:#000;font-weight:700}
+#ticket{display:flex;flex-direction:column;gap:16px;align-self:start;position:sticky;top:16px}
+#lines{list-style:none;margin:0;padding:0}#lines li{border-top:1px solid var(--edge);padding:10px 0;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px}#lines b{font-weight:700}#lines .p{text-align:right;font-weight:700}
+#lines .act{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:0 8px;align-items:center;justify-content:space-between}
+.rt{font-size:14px;font-weight:600}.rt i{font-style:normal;margin-right:10px}.i-online{color:var(--blue)}.i-pass{color:var(--red)}
+#tot{border-top:2px solid var(--tag);padding-top:12px}#tot .big{font-size:40px}
+textarea{width:100%;font:inherit;font-size:16px;color:inherit;background:#000;border:1.5px solid var(--line);border-radius:6px;padding:10px;resize:vertical}
+#sum{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:18px 0 4px}#sum>div{border-top:6px solid var(--line);padding-top:6px;font-size:15px;line-height:1.25}#sum .big{font-size:34px}#sum .k-take{border-color:var(--tag)}#sum .k-check{border-color:var(--blue)}#sum .k-dud{border-color:var(--red)}
+#call{border-radius:10px;padding:16px 18px;margin-top:4px;background:#000;border:2px solid var(--line)}#call .big{font-size:clamp(28px,4.5vw,40px);margin-bottom:4px}#call.c-yes,#call.c-some{background:var(--tag);border-color:var(--tag);color:#000}#call.c-some{background:none;color:inherit}#call.c-no{border-color:var(--red)}#call.c-wait{border-color:var(--blue)}
+.tr{font-weight:700;font-size:15px;margin-right:6px}.tr-down,.tr-crash{color:var(--red)}.tr-up{color:var(--tag)}.tr-none{color:var(--mute);font-weight:400}
+#sres h3{font:500 20px Oswald,"Arial Narrow",sans-serif;margin:20px 0 2px}#sres ul{list-style:none;margin:6px 0 0;padding:0}#sres li{border-top:1px solid var(--edge);padding:8px 0;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;align-items:center}#sres li>span:nth-child(2){text-align:right;font-weight:700}
+#sres .in{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center}#sres .in input{width:120px}#sres .in select{flex:1 1 220px;width:auto}#sres .in label{margin:0}
+@media(max-width:480px){#sum{grid-template-columns:1fr 1fr}}
+#hits{list-style:none;margin:6px 0 0;padding:0}#hits:empty{display:none}#hits button{width:100%;text-align:left;border:0;border-top:1px solid var(--edge);border-radius:0;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 14px;padding:8px 6px;font-weight:400}#hits button:hover{background:#000}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:12px;align-items:end}
+@media(max-width:480px){#v-buy>section,#rules>div:not(.row),#sales,#lists{padding:16px 12px}}
+@media(max-width:860px){#v-buy{grid-template-columns:minmax(0,1fr)}#ticket{position:static}}
+@media(max-width:480px){#card>.t{grid-column:span 3}#card>.t.f{grid-column:span 6}}
+</style>
+<main id="v-buy" class="w" role="tabpanel" aria-labelledby="t-buy">
+<section aria-label="Cards">
+<fieldset class="seg" style="margin-bottom:16px"><legend>What did they bring in?</legend><label><input type="radio" name="mode" id="mo-stack" value="stack" checked><span>A stack</span></label><label><input type="radio" name="mode" id="mo-card" value="card"><span>One card</span></label></fieldset>
+<div id="stack"><form id="sform" style="display:grid;gap:14px"><div class="two"><div><label for="sgame">Game</label><select id="sgame"><option>Magic</option><option>Pokémon</option><option>One Piece</option></select></div><div><label for="scond">Condition</label><select id="scond"><option value="nm">Near mint</option><option value="lp">Lightly played</option><option value="mp">Moderately played</option><option value="hp">Heavily played</option><option value="dmg">Damaged</option></select></div></div>
+<div><label for="stext">Paste a list, one card per line. Set codes and card numbers save time picking printings.</label><textarea id="stext" rows="6" placeholder="4 Card name (DMU) 107&#10;2 Another card 199/165&#10;1 A foil card (OP01) foil"></textarea></div>
+<div class="row"><button class="go" id="scheck">Check the stack</button><button type="button" id="sdemo">Try an example</button></div>
+<div><label for="sfile">Or load a scan file (Roca or TCGplayer CSV)</label><input id="sfile" type="file" accept=".csv,text/csv"></div></form><p id="smsg" role="status" style="margin-top:10px"></p>
+<div id="sres"></div></div>
+<form id="card" autocomplete="off" hidden>
+<fieldset class="seg"><legend>Game</legend>
+<label><input type="radio" name="game" id="g-mtg" value="Magic" checked><span>Magic</span></label><label><input type="radio" name="game" id="g-pkm" value="Pokémon"><span>Pokémon</span></label><label><input type="radio" name="game" id="g-op" value="One Piece"><span>One Piece</span></label></fieldset>
+<div class="h"><label for="name">Card name</label><input id="name" list="known" required maxlength="120"><datalist id="known"></datalist></div>
+<div class="h"><label for="set">Set, number, finish</label><input id="set" maxlength="120"></div>
+<div id="pick"><p class="mute" id="pstat"></p><ul id="hits" aria-label="Matching cards"></ul></div>
+<div class="row"><a id="look" target="_blank" rel="noopener" href="https://www.tcgplayer.com/">Look it up on TCGplayer</a><span class="mute" id="last"></span></div>
+<div class="t f"><label for="market">Market price, near mint ($)</label><input id="market" type="number" inputmode="decimal" min="0" step="0.01" required></div>
+<div class="t"><label for="sold" id="soldlab">Units sold</label><input id="sold" type="number" inputmode="decimal" min="0" step="any" required></div>
+<div class="t"><label for="days">In the last</label><select id="days"><option value="7">7 days</option><option value="30" selected>30 days</option><option value="90">90 days</option></select></div>
+<div class="t f"><label for="trend">Price trend</label><select id="trend"><option value="">Not checked</option><option value="up">Rising</option><option value="flat">Steady</option><option value="down">Falling</option><option value="crash">Falling fast</option></select></div>
+<div class="t f"><label for="cond">Condition</label><select id="cond"><option value="nm">Near mint</option><option value="lp">Lightly played</option><option value="mp">Moderately played</option><option value="hp">Heavily played</option><option value="dmg">Damaged</option></select></div>
+<div class="t"><label for="qty">Customer has</label><input id="qty" type="number" inputmode="numeric" min="1" step="1" value="1" required></div>
+<div class="t"><label for="have">We already have</label><input id="have" type="number" inputmode="numeric" min="0" step="1" value="0" required></div>
+<div id="verdict" aria-live="polite"><p id="v-head">Enter a price and units sold to get an offer.</p>
+<div class="top"><div><div class="big" id="v-credit">$0.00</div>suggested store credit each</div></div>
+<div id="meter"></div><p id="v-route"></p></div>
+<label class="row" id="forcebox" hidden style="font-size:16px"><input type="checkbox" id="force"> <span id="forcetext">Take it anyway</span></label>
+<div class="row"><button class="go" id="add">Add to trade</button><button type="button" class="txt" id="clear">Clear card</button></div>
+</form></section>
+
+<section id="ticket" aria-label="This trade"><div class="row" style="justify-content:space-between"><h2>This trade</h2><button type="button" class="txt" id="wipe" hidden>Clear trade</button></div>
+<div id="empty"><p>No cards yet. Add the first one and the running offer shows here.</p><button type="button" id="demo" style="margin-top:12px">Load an example</button></div>
+<ul id="lines"></ul>
+<div id="pay" hidden style="display:grid;gap:14px"><div id="tot"><div><div class="big" id="s-credit"></div>suggested offer</div></div>
+<p class="mute" id="s-back"></p>
+<fieldset class="seg"><legend>Customer takes</legend><label><input type="radio" name="method" id="m-credit" value="credit" checked><span>Store credit</span></label><label><input type="radio" name="method" id="m-product" value="product"><span>Product from the shop</span></label></fieldset>
+<div class="two"><div><label for="paid">Agreed value, if different ($)</label><input id="paid" type="number" inputmode="decimal" min="0" step="0.01"></div><div><label for="staff">Staff initials</label><input id="staff" maxlength="20"></div></div>
+<div><label for="cust" id="custlab">Customer's GGKC account name</label><input id="cust" maxlength="160"></div>
+<fieldset class="seg"><legend>Customer's age</legend><label><input type="radio" name="age" id="a-adult" value="adult"><span>18 or older</span></label><label><input type="radio" name="age" id="a-guard" value="guardian"><span>Under 18, guardian is here</span></label></fieldset>
+<label class="row" style="font-size:16px;margin:0;flex-wrap:nowrap"><input type="checkbox" id="idc"> <span>Photo ID checked (if you asked for it). Do not type ID numbers anywhere.</span></label>
+<p class="mute">Trades are final once saved and the customer has accepted. See the <a href="https://gamersgetawaykc.com/pages/trades-and-trade-in-policy" target="_blank" rel="noopener">trade-in policy</a>.</p>
+<div><button type="button" class="go" id="save">Save trade</button> <span class="mute" id="savemsg" role="status"></span></div></div>
+</section></main>
+
+<style>
+#v-log,#v-rules{padding-block:26px 60px}#stats{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin:0 0 22px}#stats .big{font-size:38px}
+#tools{display:flex;flex-wrap:wrap;gap:12px;align-items:end;margin-bottom:16px}#tools>:first-child{flex:1 1 220px}
+#log details{border-top:1px solid var(--edge)}#log summary{cursor:pointer;padding:12px 0;display:grid;grid-template-columns:130px minmax(0,1fr) auto;gap:4px 16px;list-style:none}#log summary b:last-child{text-align:right}
+#log ul{list-style:none;margin:0;padding:0 0 8px}#log li{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 16px;padding:8px 0 8px 14px;background:var(--soft);padding-right:14px;margin-bottom:3px}#log li label{display:flex;gap:8px;align-items:center;margin:0;min-height:32px}
+@media(max-width:600px){#stats{grid-template-columns:1fr 1fr}#log summary{grid-template-columns:minmax(0,1fr) auto}#log summary span:nth-child(2){grid-column:1/-1;grid-row:2}}
+</style>
+<main id="v-log" class="w" role="tabpanel" aria-labelledby="t-log" hidden>
+<div id="stats"></div>
+<div id="tools"><div><label for="find">Search card, customer or staff</label><input id="find" type="search"></div>
+<label class="row" style="margin:0;min-height:44px;font-size:16px;gap:8px"><input type="checkbox" id="need"> Still to list on TCGplayer</label><button type="button" id="csv" hidden>Export CSV</button></div>
+<div id="log"><p>Loading the trade log…</p></div></main>
+
+<style>
+#rules{display:grid;gap:20px}#rules h2{margin-bottom:6px}#rules .g{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:14px;margin-top:12px;align-items:end}
+#rules td,#rules th{text-align:left;padding:6px 12px 6px 0;font-size:16px}#rules th{font-size:14px;vertical-align:bottom}#rules table{border-spacing:0;width:100%;max-width:820px;margin-top:8px}
+@media(max-width:600px){#rules thead{display:none}#rules tbody tr{display:grid;grid-template-columns:1fr 1fr;align-items:end;border-top:1px solid var(--edge);padding:8px 0}#rules tbody th{grid-column:1/-1;font-size:18px}#rules td::before{content:attr(data-l);display:block;font-size:14px;font-weight:600}}
+</style>
+<main id="v-rules" class="w" role="tabpanel" aria-labelledby="t-rules" hidden><form id="rules">
+<div><p id="rulesmsg"><b>These are starter numbers, not GGKC policy.</b> Have the owner set them before the first real trade.</p></div>
+<div><h2>Speed sets the suggested offer</h2><p>Units sold are converted to a 30 day pace. Anything slower than Slow is niche, and the suggestion is a pass. These percentages only set a starting point. Store policy is that there is no set trade-in percentage, and staff can agree on a different value.</p>
+<table><thead><tr><th>Speed</th><th>Sold on TCGplayer per 30 days, at least</th><th>Sold at GGKC per 30 days, at least</th><th>Credit, % of market</th><th>Most copies to hold</th></tr></thead><tbody id="tiers"></tbody></table></div>
+<div><h2>Price trend leads, sales confirm it</h2><p>A card whose price is falling drops one speed, so it gets a lower offer or a pass. One that is falling fast only gets through if it is a Fast seller, at the Slow rate. A rising price never rescues a card that hardly sells.</p><div class="g" id="trends"></div></div>
+<div><h2>Condition</h2><p>Share of the near mint price each condition is worth. Use 0 to refuse it.</p><div class="g" id="conds"></div></div>
+<div><h2>Where cards go</h2><p>The case fills first. Extra copies go to TCGplayer if they are worth enough to cover fees.</p><div class="g" id="route"></div></div>
+<div><h2>TCGplayer costs</h2><p>Defaults are the 2026 rates for Level 1 to 4 sellers, with commission capped at $75 a card. Change them if GGKC is on Pro or Direct. The estimate assumes one card per order.</p><div class="g" id="fees"></div></div>
+<div class="row"><button class="go">Save rules</button><button type="button" class="txt" id="reset">Put starter numbers back</button><span id="rmsg" role="status"></span></div></form>
+<section id="sales" style="margin-top:20px;display:grid;gap:12px"><h2>GGKC sales</h2><p>Load Shopify's sales by product variant report as a CSV and stacks are checked against what the store really sells. It is kept on this device only. Load a fresh one each week.</p>
+<div class="two" style="max-width:520px"><div><label for="sdays">Days the report covers</label><input id="sdays" type="number" inputmode="numeric" min="1" step="1" value="90"></div><div><label for="salesfile">Sales report</label><input id="salesfile" type="file" accept=".csv,text/csv"></div></div><p id="salesmsg" role="status"></p></section>
+<section id="lists" style="margin-top:20px;display:grid;gap:12px"><h2>Price lists</h2><p id="shared"></p>
+<div id="own" style="display:grid;gap:12px"><p>To look up prices by card name, download a set's products and prices CSV from <a href="https://tcgcsv.com" target="_blank" rel="noopener">tcgcsv.com</a> and load it here. You can load several at once. They are kept on this device only, and loading a set again replaces the old prices.</p>
+<div><label for="files">TCGCSV set files</label><input id="files" type="file" accept=".csv,text/csv" multiple></div><p id="fmsg" role="status"></p><ul id="setlist" style="list-style:none;margin:0;padding:0;max-width:820px"></ul></div></section></main>
+
+<script>
+{
+const $=i=>document.getElementById(i),esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt()+';'),N=v=>Number.isFinite(+v)?+v:0,usd=n=>(n<0?'-':'')+'$'+Math.abs(N(n)).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
+const cents=n=>Math.floor(n*100+1e-6)/100;
+const BASE={fastMin:60,fastShop:4,fastCredit:75,fastMax:24,steadyMin:20,steadyShop:2,steadyCredit:65,steadyMax:12,slowMin:5,slowShop:1,slowCredit:50,slowMax:4,move:10,crash:25,nm:100,lp:85,mp:70,hp:50,dmg:0,bulkLine:.5,bulkCredit:7,caseMax:4,onlineMin:3,fee:10.75,pay:2.5,flat:.3,mail:1};
+const TI=[['fast','Fast'],['steady','Steady'],['slow','Slow']],CN={nm:'Near mint',lp:'Lightly played',mp:'Moderately played',hp:'Heavily played',dmg:'Damaged'};
+let S={...BASE},rulesSet=false,db=null,buys=[],state='wait',editing=null,saving=false;
+let src='tcg',sales=null,checks=new Map();
+let picked=null,shared=null,own=[];const lists={},GID={1:'Magic',3:'Pokémon',68:'One Piece'};
+let D={form:{},lines:[],stack:[],mode:'stack',rules:null,demo:false};
+const F=['trend','name','set','market','sold','days','cond','qty','have'],P=['paid','staff','cust','stext','sgame','scond'];
+
+function calc(c,S){
+ const v=c.market*S[c.cond]/100,pace=c.sold*30/c.days,q=c.qty;
+ const r={v,pace,tier:'niche',buy:0,pass:q,credit:0,store:0,online:0,bulk:0,back:0,why:''};
+ const w=c.src==='shop'?'Shop':'Min';for(const[k]of TI)if(pace>=S[k+w]){r.tier=k;break}
+ r.temp=r.tier;const fell=(c.trend==='down'||c.trend==='crash')&&r.tier!=='niche';if(fell)r.tier=c.trend==='crash'?(r.tier==='fast'?'slow':'niche'):{fast:'steady',steady:'slow',slow:'niche'}[r.tier];
+ if(v<=0){r.why='cond';return r}
+ if(v<S.bulkLine){r.buy=r.bulk=q;r.pass=0;r.credit=S.bulkCredit/1000;r.back=r.credit*q;r.why='bulk';return r}
+ const k=r.tier==='niche'?'slow':r.tier,room=r.tier==='niche'?0:Math.max(0,S[k+'Max']-c.have);
+ r.buy=c.force?q:Math.min(q,room);r.pass=q-r.buy;r.why=r.tier==='niche'?(fell?'fall':'niche'):r.pass||c.force&&q>room?'full':'';
+ if(r.buy){r.credit=cents(v*S[k+'Credit']/100)}
+ const net=v-Math.min(v*S.fee/100,75)-v*S.pay/100-S.flat-S.mail;
+ r.store=v>=S.onlineMin&&net>r.credit?Math.min(r.buy,Math.max(0,S.caseMax-c.have)):r.buy;r.online=r.buy-r.store;
+ r.back=r.store*v+r.online*net;return r}
+
+const form=()=>{const c={game:document.querySelector('[name=game]:checked').value,name:$('name').value.trim(),set:$('set').value.trim(),cond:$('cond').value,trend:$('trend').value,tpct:null,tpct90:null,force:$('force').checked,src,...(picked||{pid:0,asof:'',tpct:null,tpct90:null})};for(const k of['market','sold','days','qty','have'])c[k]=Math.max(0,N($(k).value));c.noSold=$('sold').value==='';c.qty=Math.floor(c.qty);c.have=Math.floor(c.have);return c};
+const routeText=r=>[r.store&&`${r.store} to the store case`,r.online&&`${r.online} to TCGplayer`,r.bulk&&`${r.bulk} to bulk`,r.pass&&`pass on ${r.pass}`].filter(Boolean);
+const paceText=(n,s)=>`about ${n<10?Math.round(n*10)/10:Math.round(n)} sold ${s==='shop'?'at GGKC ':''}per 30 days`;
+const pctOf=(now,then)=>now>0&&then>0?Math.round((now/then-1)*100):null,dirOf=p=>p==null?'':p<=-S.crash?'crash':p<=-S.move?'down':p>=S.move?'up':'flat';
+const TW={up:'Price rising',flat:'Price steady',down:'Price falling',crash:'Price falling fast'},TI2={up:'▲',flat:'■',down:'▼',crash:'▼▼'},SW={fast:'Fast seller',steady:'Steady seller',slow:'Slow seller',niche:'Hardly sells'};
+const move=(p,d)=>p==null?'':`${p>0?'up ':p<0?'down ':'no change'}${p?Math.abs(p)+'%':''} in ${d} days`;
+const trendText=c=>c.trend?TW[c.trend]+(c.tpct!=null?', '+move(c.tpct,30):'')+(c.tpct90!=null?', '+move(c.tpct90,90):''):'Trend not checked';
+const chip=c=>`<span class="tr tr-${c.trend||'none'}">${c.trend?TI2[c.trend]+' ':''}${esc(trendText(c))}</span>`;
+const each=n=>n&&n<.01?(n*100).toFixed(1)+'¢':usd(n);
+
+function verdict(){
+ const c=form(),need=!(c.market>0&&c.market*S[c.cond]/100<S.bulkLine),ok=$('market').value!==''&&(!need||!c.noSold)&&c.qty>0,r=calc(c,S);
+ $('sold').required=need;$('sold').placeholder=need?'':'Not needed';$('soldlab').textContent=need?'Units sold':'Units sold (optional)';
+ const label=SW[r.temp||r.tier],pc=paceText(r.pace,c.src);
+ $('v-head').textContent=!ok?'Enter a price and units sold to get an offer.':r.why==='cond'?(c.market?'Pass. We do not take this condition.':'Enter a market price above zero.'):r.why==='bulk'?`Bulk. Worth less than ${usd(S.bulkLine)}, so it gets the bulk rate.`:r.buy===0?(r.why==='niche'?`Pass. ${label}, ${pc}.`:r.why==='fall'?`Pass. ${TW[c.trend]}, and it is not selling fast enough to risk it (${pc}).`:`Pass. We already hold enough copies (limit ${S[r.tier+'Max']}).`):`${c.trend?TW[c.trend]+'. ':''}${label}, ${pc}. Take ${r.buy} of ${c.qty}.`;
+ $('v-credit').textContent=ok?each(r.credit):'$0.00';
+ $('v-route').textContent=ok&&r.buy?routeText(r).join(', ').replace(/^./,x=>x.toUpperCase())+'.':'';
+ const w=c.src==='shop'?'Shop':'Min',z=[['niche','Niche','under '+S['slow'+w]],['slow','Slow',S['slow'+w]+'+'],['steady','Steady',S['steady'+w]+'+'],['fast','Fast',S['fast'+w]+'+']];
+ $('meter').innerHTML=z.map(([k,n,t])=>`<div class="${ok&&!c.noSold&&(r.temp||r.tier)===k?'on':''}">${n}<br>${esc(t)}</div>`).join('');
+ const lim=ok&&['niche','full','fall'].includes(r.why);$('forcebox').hidden=!lim;
+ $('forcetext').textContent=r.why!=='full'?'Take it anyway at the Slow rate':'Take every copy anyway';
+ $('look').href=c.pid?'https://www.tcgplayer.com/product/'+Math.floor(N(c.pid)):'https://www.tcgplayer.com/search/all/product?q='+encodeURIComponent([c.name,c.set].join(' ').trim());
+ $('look').textContent=c.pid?'Check units sold on TCGplayer':'Look it up on TCGplayer';
+ const p=c.name&&buys.flatMap(b=>(b.lines||[]).map(l=>({...l,at:b.at}))).find(l=>l.game===c.game&&String(l.name).toLowerCase()===c.name.toLowerCase());
+ $('last').textContent=p?`Last traded in ${day(p.at)} at ${each(p.credit)} credit, market was ${usd(p.market)}`:'';
+ return{c,r,ok}}
+const day=t=>{const d=new Date(t);return isNaN(d)?'':d.toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'})};
+const sum=(L,f)=>L.reduce((a,l)=>a+f(l),0);
+const totals=()=>({credit:Math.round(sum(D.lines,l=>l.credit*l.buy)*100)/100,back:sum(D.lines,l=>l.back)});
+const method=()=>document.querySelector('[name=method]:checked')?.value||'credit',age=()=>document.querySelector('[name=age]:checked')?.value||'';
+const unask=()=>{for(const e of document.getElementsByName('age'))e.checked=false;$('idc').checked=false;$('paid').value=$('cust').value='';$('m-credit').checked=true};
+
+function ticket(){
+ const L=D.lines,has=L.length>0,t=totals();$('empty').hidden=has;$('pay').hidden=!has;$('wipe').hidden=!has;
+ $('lines').innerHTML=L.map((l,i)=>`<li><div><b>${esc(l.name)}</b> ${esc(l.set)}<div class="mute">${esc(l.game)}, ${esc(CN[l.cond])}, ${l.buy} of ${l.qty}</div></div><div class="p">${usd(l.credit*l.buy)}</div><div class="act"><span class="rt">${l.store?`<i>Store ${l.store}</i>`:''}${l.online?`<i class="i-online">TCGplayer ${l.online}</i>`:''}${l.bulk?`<i>Bulk ${l.bulk}</i>`:''}${l.pass?`<i class="i-pass">Pass ${l.pass}</i>`:''}</span><span><button type="button" class="txt" data-e="${i}" aria-label="Edit ${esc(l.name)}">Edit</button><button type="button" class="txt" data-x="${i}" aria-label="Remove ${esc(l.name)}">Remove</button></span></div></li>`).join('');
+ $('s-credit').textContent=usd(t.credit);
+ const pd=$('paid').value===''?t.credit:N($('paid').value);
+ $('paid').placeholder=t.credit.toFixed(2);
+ $('s-back').textContent=`If it all sells at market, GGKC brings in about ${usd(t.back)} after TCGplayer costs, or ${usd(t.back-pd)} more than you give. Bulk is counted at what you give for it.`;
+ const can=state==='ok'&&!D.demo&&!saving&&sum(L,l=>l.buy)>0;$('save').disabled=!can;
+ $('custlab').textContent=method()==='product'?"Customer's name (optional)":"Customer's GGKC account name";$('savemsg').textContent=!has||saving||can?'':D.demo?'Example cards. Clear the trade to start a real one.':state==='wait'?'Connecting to the trade log…':state!=='ok'?'The trade log is not available here.':'Every card is a pass, so there is nothing to save.'}
+
+function keep(){for(const k of F.concat(P))D.form[k]=$(k).value;D.form.game=form().game;D.form.src=src;D.form.pid=picked?.pid||0;D.form.asof=picked?.asof||'';D.form.tpct=picked?.tpct??null;D.form.tpct90=picked?.tpct90??null;D.form.method=method();D.form.age=age();D.form.idc=$('idc').checked;D.form.force=$('force').checked;D.editing=editing;try{localStorage.setItem('ggkc-draft',JSON.stringify({...D,rules:null}))}catch{}}
+function put(f){for(const k of F.concat(P))if(f[k]!=null)$(k).value=k==='sold'&&f.noSold?'':f[k];if(f.method&&f.method!=='product')f={...f,method:'credit'};if(f.idc!=null)$('idc').checked=f.idc;for(const n of['game','method','age'])if(f[n])for(const e of document.getElementsByName(n))e.checked=e.value===f[n];$('force').checked=!!f.force;picked=f.pid?{pid:f.pid,asof:f.asof,tpct:f.tpct??null,tpct90:f.tpct90??null}:null;src=f.src||'tcg'}
+const refresh=()=>{verdict();ticket();keep()};
+let toastT;function say(t,undo){$('notetext').textContent=t+' ';if(undo){const b=document.createElement('button');b.className='txt';b.type='button';b.textContent='Undo';b.onclick=()=>{undo();$('note').hidden=true;refresh()};$('notetext').append(b)}$('note').hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>$('note').hidden=true,9000)}
+function blank(){for(const k of['name','set','market','sold'])$(k).value='';$('cond').value='nm';$('trend').value='';$('qty').value=1;$('have').value=0;$('force').checked=false;editing=null;picked=null;src='tcg';$('hits').innerHTML='';$('add').textContent='Add to trade'}
+const line=c=>{const r=calc(c,S);return{...c,...r}};
+
+$('card').addEventListener('input',e=>{if(e.target.id!=='force'&&['name','sold','market'].includes(e.target.id))$('force').checked=false;if(e.target.id==='name'||e.target.id==='set')picked=null;if(e.target.id==='trend'&&picked)picked.tpct=picked.tpct90=null;if(['name','set','sold','days'].includes(e.target.id))src='tcg';if(e.target.name==='game'){picked=null;loadGame()}if(['name','set'].includes(e.target.id)||e.target.name==='game')hits();verdict();keep()});
+$('card').addEventListener('submit',e=>{e.preventDefault();const{c,ok}=verdict();if(!ok||!c.name)return;
+ if(D.demo){D.lines=[];D.demo=false}
+ const l=line(c);if(!c.noSold&&c.src!=='shop')remember(c,c.sold*30/c.days);if(editing!=null&&D.lines[editing])D.lines[editing]=l;else D.lines.push(l);blank();refresh();$('name').focus()});
+$('clear').onclick=()=>{blank();refresh()};
+$('lines').onclick=e=>{const b=e.target.closest('button');if(!b)return;
+ if(b.dataset.x){const i=+b.dataset.x,l=D.lines.splice(i,1)[0];if(editing!=null)blank();say(`Removed ${l.name}.`,()=>D.lines.splice(i,0,l));refresh()}
+ else{setMode('card');editing=+b.dataset.e;put(D.lines[editing]);$('add').textContent='Update card';refresh();$('name').focus();$('card').scrollIntoView({block:'start'})}};
+$('wipe').onclick=()=>{const L=D.lines,d=D.demo;D.lines=[];D.demo=false;blank();unask();if(!d)say('Trade cleared.',()=>{D.lines=L});refresh()};
+$('demo').onclick=()=>{D.demo=true;D.lines=[{game:'Magic',name:'Example fast staple',set:'',market:12,sold:140,days:30,cond:'nm',qty:6,have:1},{game:'Pokémon',name:'Example steady holo',set:'',market:8,sold:30,days:30,cond:'lp',qty:2,have:0},{game:'One Piece',name:'Example niche leader',set:'',market:25,sold:2,days:30,cond:'nm',qty:1,have:0}].map(line);refresh()};
+$('pay').addEventListener('input',()=>{ticket();keep()});
+$('save').onclick=async()=>{const t=totals(),m=method(),lines=D.lines.filter(l=>l.buy>0).map(l=>({...l}));if(!db||!lines.length||saving)return;
+ if(m==='credit'&&!$('cust').value.trim()){$('savemsg').textContent='Add the account name so the credit has somewhere to go.';$('cust').focus();return}
+ if(!age()){$('savemsg').textContent='Choose the customer\'s age. Under 18 needs a parent or guardian here.';$('a-adult').focus();return}
+ saving=true;ticket();$('savemsg').textContent='Saving…';
+ const id=Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+ try{await db.doc('buys/'+id).set({at:Date.now(),staff:$('staff').value.trim(),cust:$('cust').value.trim(),method:m,age:age(),idChecked:$('idc').checked,offerCredit:t.credit,paid:$('paid').value===''?t.credit:N($('paid').value),lines,listed:{}});
+  D.lines=[];unask();blank();saving=false;say('Trade saved to the log.');refresh()}
+ catch(e){saving=false;ticket();$('savemsg').textContent='That did not save. Your cards are still here, so try again. You may need edit access.'}};
+
+const owed=b=>(b.lines||[]).filter((l,i)=>l.online>0&&!b.listed?.[i]).length;
+function log(){
+ const now=new Date(),mo=buys.filter(b=>{const d=new Date(b.at);return d.getMonth()===now.getMonth()&&d.getFullYear()===now.getFullYear()});
+ $('stats').innerHTML=state!=='ok'?'':[[mo.length,'trades this month'],[usd(sum(mo.filter(b=>b.method==='credit'),b=>N(b.paid))),'store credit this month'],[usd(sum(mo.filter(b=>b.method==='product'),b=>N(b.paid))),'in product this month'],[sum(buys,b=>sum((b.lines||[]).filter((l,i)=>!b.listed?.[i]),l=>N(l.online))),'copies still to list']].map(([a,b])=>`<div><div class="big">${esc(a)}</div>${b}</div>`).join('');
+ if(state!=='ok'){$('log').innerHTML=`<p>${state==='wait'?'Loading the trade log…':'The trade log could not be opened here. Sign in to Claude with an account that has access, then reload.'}</p>`;return}
+ const q=$('find').value.trim().toLowerCase(),L=buys.filter(b=>(!$('need').checked||owed(b))&&(!q||[b.cust,b.staff,...(b.lines||[]).map(l=>l.name+' '+l.set)].join(' ').toLowerCase().includes(q)));
+ const open=new Set([...$('log').querySelectorAll('details[open]')].map(d=>d.dataset.id)),foc=document.activeElement?.id;
+ $('log').innerHTML=L.map(b=>{const n=sum(b.lines||[],l=>N(l.buy)),o=owed(b);return`<details data-id="${esc(b.id)}" ${open.has(b.id)||$('need').checked?'open':''}><summary><span>${esc(day(b.at))}</span><span>${n} card${n===1?'':'s'}${b.cust?', '+esc(b.cust):''}${b.staff?' <span class="mute">by '+esc(b.staff)+'</span>':''}${o?' <span class="rt i-online">'+o+' to list</span>':''}</span><b>${usd(b.paid)} ${b.method==='product'?'in product':'credit'}</b></summary><p class="mute" style="padding-bottom:8px">Suggested ${usd(b.offerCredit)}. ${b.age==='guardian'?'Under 18, guardian present':'18 or older'}.${b.idChecked?' Photo ID checked.':''}</p><ul>${(b.lines||[]).map((l,i)=>`<li><span><b>${N(l.buy)} × ${esc(l.name)}</b> ${esc(l.set)} <span class="mute">${esc(l.game)}, ${esc(CN[l.cond])}, market ${usd(l.market)}, ${l.noSold?'sales not checked':esc(paceText(N(l.pace),l.src))}${l.trend?', '+esc(trendText(l).toLowerCase()):''}</span></span><span class="row">${l.store?`<span class="rt">Store ${N(l.store)}</span>`:''}${l.bulk?`<span class="rt">Bulk ${N(l.bulk)}</span>`:''}${l.online?`<label><input type="checkbox" id="L-${esc(b.id)}-${i}" data-b="${esc(b.id)}" data-i="${i}" ${b.listed?.[i]?'checked':''}> Listed ${N(l.online)} on TCGplayer</label>`:''}</span></li>`).join('')}</ul><button type="button" class="txt" data-del="${esc(b.id)}">Delete this trade</button></details>`}).join('')||`<p>${buys.length?'No trades match.':'No trades yet. Saved trades show up here for everyone with access.'}</p>`;
+ if(foc?.startsWith('L-'))$(foc)?.focus();
+ $('known').innerHTML=[...new Set(buys.flatMap(b=>(b.lines||[]).map(l=>l.name)))].slice(0,500).map(n=>`<option value="${esc(n)}">`).join('')}
+$('find').oninput=$('need').onchange=log;
+$('log').addEventListener('change',async e=>{const x=e.target;if(!x.dataset.b)return;const b=buys.find(b=>b.id===x.dataset.b);x.disabled=true;
+ try{await db.doc('buys/'+b.id).update({listed:{...b.listed,[x.dataset.i]:x.checked}})}catch{x.checked=!x.checked;say('That change did not save. Try again.')}x.disabled=false});
+$('log').addEventListener('click',async e=>{const x=e.target.closest('[data-del]');if(!x)return;
+ if(!x.dataset.sure){x.dataset.sure=1;x.textContent='Tap again to delete for everyone';setTimeout(()=>{delete x.dataset.sure;x.textContent='Delete this trade'},4000);return}
+ const b=buys.find(b=>b.id===x.dataset.del);try{await db.doc('buys/'+b.id).delete();const{id,...d}=b;say('Trade deleted.',()=>db.doc('buys/'+id).set(JSON.parse(JSON.stringify(d))).catch(()=>say('Undo did not save.')))}catch{say('That did not delete. Try again.')}});
+
+const inp=(k,l,s=1)=>`<div><label for="r-${k}">${l}</label><input id="r-${k}" data-k="${k}" type="number" inputmode="decimal" min="0" step="${s}" required></div>`,cell=(k,l,m)=>`<td data-l="${l}"><input id="r-${k}" data-k="${k}" aria-label="${l}" type="number" inputmode="decimal" min="0" ${m?'max="100"':''} step="1" required></td>`;
+$('tiers').innerHTML=TI.map(([k,n])=>`<tr><th scope="row">${n}</th>${cell(k+'Min','TCGplayer, sold per 30 days')}${cell(k+'Shop','GGKC, sold per 30 days')}${cell(k+'Credit','Credit, % of market',1)}${cell(k+'Max','Most copies to hold')}</tr>`).join('');
+$('conds').innerHTML=Object.entries(CN).map(([k,n])=>inp(k,n+' (%)')).join('');
+$('route').innerHTML=inp('bulkLine','Treat as bulk under ($)',.01)+inp('bulkCredit','Bulk credit per 1,000 ($)',.5)+inp('caseMax','Copies to keep in the case')+inp('onlineMin','List online at or above ($)',.01);
+$('trends').innerHTML=inp('move','Rising or falling at (% in 30 days)')+inp('crash','Falling fast at (% in 30 days)');
+$('fees').innerHTML=inp('fee','Commission (%)',.01)+inp('pay','Payment fee (%)',.01)+inp('flat','Per order fee ($)',.01)+inp('mail','Postage and supplies ($)',.01);
+const RI=[...document.querySelectorAll('[data-k]')],fill=o=>RI.forEach(e=>e.value=o[e.dataset.k]),readR=()=>Object.fromEntries(RI.map(e=>[e.dataset.k,N(e.value)]));
+const reprice=()=>{D.lines=D.lines.map(line);refresh();drawStack()};
+$('rules').addEventListener('input',()=>{D.rules=readR();$('rmsg').textContent='Not saved yet.'});
+$('reset').onclick=()=>{fill(BASE);D.rules=readR();$('rmsg').textContent='Starter numbers filled in. Save to use them.'};
+$('rules').addEventListener('submit',async e=>{e.preventDefault();const r=readR();
+ if(!(r.fastMin>r.steadyMin&&r.steadyMin>r.slowMin&&r.fastShop>r.steadyShop&&r.steadyShop>r.slowShop)){$('rmsg').textContent='Fast must need more sales than Steady, and Steady more than Slow.';return}
+ if(!(r.crash>r.move&&r.move>0)){$('rmsg').textContent='Falling fast must be a bigger drop than falling.';return}
+ if(state!=='ok'){$('rmsg').textContent='Rules cannot be saved here right now.';return}
+ $('rmsg').textContent='Saving…';try{await db.doc('config/main').set(r);D.rules=null;$('rmsg').textContent='Saved for everyone.'}catch{$('rmsg').textContent='That did not save. You may need edit access.'}});
+
+function show(){const h=location.hash.slice(1),v=['log','rules'].includes(h)?h:'buy';for(const k of['buy','log','rules']){$('v-'+k).hidden=k!==v;$('t-'+k).setAttribute('aria-selected',k===v)}}
+for(const k of['buy','log','rules'])$('t-'+k).onclick=()=>{location.hash=k;show()};addEventListener('hashchange',show);
+
+function start(d){let f=d?.lines?d:null;if(!f)try{f=JSON.parse(localStorage.getItem('ggkc-draft'))}catch{}
+ if(f?.lines){D={...D,...f};put(D.form||{});if(D.editing!=null&&D.lines[D.editing]){editing=D.editing;$('add').textContent='Update card'}}
+ fill(D.rules||S);setMode(D.mode||'stack');show();refresh();loadGame();drawStack()}
+// Price lookup. Rows are [productId,name,set,number,printing,market or null].
+const gameNow=()=>document.querySelector('[name=game]:checked').value;
+const rowsFor=g=>lists[g]?.rows||own.filter(o=>o.game===g).flatMap(o=>o.rows.map(r=>[...r.slice(0,6),null,null,o.asof]));
+let cur={g:'',rows:[]};
+const norm=t=>String(t).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/æ/g,'ae').replace(/[^a-z0-9/]+/g,' ').trim();
+function index(){const g=gameNow();cur={g,rows:rowsFor(g).map(r=>({r,n:norm(r[1]),t:norm(r[1]+' '+r[2]+' '+r[3]+' '+r[4])}))};stat()}
+function stat(){const g=cur.g,l=lists[g],n=cur.rows.length;if($('v-buy').hidden&&!n)return;
+ const at=l?.asof||own.filter(o=>o.game===g).map(o=>o.asof).sort()[0],old=at&&Date.now()-at>3*864e5;
+ $('pstat').textContent=l?.busy?`Loading ${g} prices…`:n?`${n.toLocaleString('en-US')} ${g} printings, prices from ${day(at)}.${old?' Those are getting old, so check the price.':''}`:l?.bad?`The ${g} price list did not load. Type the price instead.`:`No ${g} price list yet. Type the price, or load one on the Rules tab.`;
+ if(n)$('name').removeAttribute('list');else $('name').setAttribute('list','known')}
+function find(){const w=norm($('name').value+' '+$('set').value).split(' ').filter(Boolean),q=norm($('name').value);if(q.length<2||picked)return[];
+ return cur.rows.filter(x=>w.every(k=>x.t.includes(k))).sort((a,b)=>(b.n===q)-(a.n===q)||b.n.startsWith(q)-a.n.startsWith(q)||(b.r[5]||0)-(a.r[5]||0)).slice(0,8).map(x=>x.r)}
+let shown=[];
+function hits(){shown=find();$('hits').innerHTML=shown.map((r,i)=>`<li><button type="button" data-h="${i}"><b>${esc(r[1])}</b><b>${r[5]==null?'No price':usd(r[5])}</b><span class="mute">${esc([r[2],r[3]&&'#'+r[3],r[4]].filter(Boolean).join(', '))}</span></button></li>`).join('')}
+$('hits').onclick=e=>{const b=e.target.closest('[data-h]');if(!b)return;const r=shown[b.dataset.h];
+ $('name').value=r[1];$('set').value=[r[2],r[3]&&'#'+r[3],r[4]].filter(Boolean).join(', ').slice(0,120);$('market').value=r[5]??'';$('sold').value='';$('force').checked=false;
+ picked={pid:r[0],asof:r[8]||lists[cur.g]?.asof||'',tpct:pctOf(r[5],r[6]),tpct90:pctOf(r[5],r[7])};$('trend').value=dirOf(picked.tpct);$('hits').innerHTML='';{const c=form(),k=known(c)[0];src='tcg';if(k){$('sold').value=Math.round(k.pace*10)/10;$('days').value=30;src=k.src;if(!$('trend').value&&k.trend)$('trend').value=k.trend}}verdict();keep();$(r[5]==null?'market':$('sold').required?'sold':'qty').focus()};
+async function loadGame(g=gameNow()){const m=shared?.games?.[g];if(m&&!lists[g]){const l=lists[g]={asof:shared.asof,busy:true};index();
+  try{const x=await fetch(m.file);if(!x.ok)throw 0;l.rows=(await x.json()).map(([id,n,s,...z])=>[id,n,m.sets[s],...z])}catch{l.bad=true}l.busy=false;idx.clear();drawStack()}
+ if(gameNow()===g){index();hits()}}
+// Whole stack check.
+const idx=new Map(),FRESH=14*864e5;
+const full=x=>[x.set,x.num&&'#'+x.num,x.print].filter(Boolean).join(', ').slice(0,120);
+const ckey=c=>norm(c.game+' '+c.name+' '+c.set).replace(/[^a-z0-9]+/g,'-').slice(0,180);
+const base=n=>norm(String(n).replace(/\s*[\[(].*$/,'').replace(/\s+-\s+\S*\d\S*$/,''));
+function byName(g){if(!idx.has(g)){const m=new Map();for(const x of rowsFor(g))for(const k of new Set([norm(x[1]),base(x[1])])){if(!m.has(k))m.set(k,[]);m.get(k).push(x)}idx.set(g,m)}return idx.get(g)}
+const n0=t=>norm(t).split('/')[0].replace(/^0+/,'');
+function options(x){let m=byName(x.game).get(norm(x.name))||byName(x.game).get(base(x.name))||[];const cut=f=>{const y=m.filter(f);if(y.length)m=y};
+ if(x.num)cut(o=>n0(o[3])===n0(x.num));if(x.set){const G=shared?.games?.[x.game],C=new Set((G?.codes||[]).flatMap((c,i)=>c&&norm(c)===norm(x.set)?[G.sets[i]]:[])),b=m;if(C.size)cut(o=>C.has(o[2]));if(m===b&&!C.size)cut(o=>norm(o[2])===norm(x.set));if(m===b&&!C.size)cut(o=>norm(o[2]).includes(norm(x.set)))}
+ const foil=/foil/i.test(x.print||'');if(x.print)cut(o=>norm(o[4])===norm(x.print));if(foil)cut(o=>/foil/i.test(o[4])&&!/reverse/i.test(o[4]));
+ if(!foil&&m.length>1&&m.every(o=>o[0]===m[0][0]))cut(o=>o[4]==='Normal');return m}
+const use=(x,o)=>Object.assign(x,{name:o[1],set:o[2],num:o[3],print:o[4],market:o[5]??x.market??null,pid:o[0],asof:o[8]||lists[x.game]?.asof||'',tpct:pctOf(o[5],o[6]),tpct90:pctOf(o[5],o[7])});
+function shopPace(c){if(!sales)return null;const E=sales.items.filter(e=>e.b===norm(c.name)||e.b===base(c.name));if(!E.length)return null;const st=norm(String(c.set).split(', #')[0]);let M=st?E.filter(e=>e.t.includes(st)):E;if(!M.length){if(E.some(e=>e.br))return null;M=E}return M.reduce((a,e)=>a+e.q,0)*30/sales.days}
+function known(c){const K=[],p=shopPace(c),k=checks.get(ckey(c));if(p!=null)K.push({pace:p,src:'shop'});if(k&&Date.now()-k.at<FRESH)K.push({pace:N(k.pace),src:'tcg',at:k.at,trend:k.trend||''});
+ const rank=k=>['niche','slow','steady','fast'].indexOf(calc({...c,cond:'nm',market:999,qty:1,have:0,days:30,sold:k.pace,src:k.src},S).tier);return K.sort((a,b)=>rank(b)-rank(a))}
+function remember(c,pace){if(!db||D.demo||c.demo)return;db.doc('checks/'+ckey(c)).set({game:c.game,name:c.name,set:c.set,pace,trend:c.tpct==null?c.trend||'':'',at:Date.now()}).catch(()=>{})}
+function judge(x){if(!x.pid&&!x.demo){const o=options(x);if(o.length===1)use(x,o[0]);else if(o.length>1&&x.market==null){const hi=Math.max(...o.map(y=>y[5]??1e9));if(hi*S[x.cond]/100>=S.bulkLine)return{k:'pick',o};
+  const c={game:x.game,name:x.name,set:full(x),cond:x.cond,market:hi,qty:x.qty,have:0,days:30,sold:0,noSold:true,src:'tcg',trend:'',pid:0,asof:''};return{k:S[c.cond]>0?'bulk':'dud',c,r:calc(c,S)}}}
+ if(x.market==null)return{k:'price'};
+ const c={game:x.game,name:x.name,set:full(x),cond:x.cond,market:x.market,qty:x.qty,have:0,days:30,sold:0,src:'tcg',trend:x.trend||dirOf(x.tpct),tpct:x.trend?null:x.tpct??null,tpct90:x.trend?null:x.tpct90??null,force:!!x.force,pid:x.pid||0,asof:x.asof||''},v=c.market*S[c.cond]/100;
+ if(v<=0)return{k:'dud',c,r:calc(c,S)};if(v<S.bulkLine){c.noSold=true;return{k:'bulk',c,r:calc(c,S)}}
+ const K=x.sold!=null?[{pace:x.sold,src:'tcg'}]:x.force&&c.trend==='crash'&&!known(c).length?[{pace:0,src:'tcg'}]:known(c);if(!c.trend)c.trend=(checks.get(ckey(c))&&K.find(k=>k.trend)?.trend)||'';
+ if(!K.length)return c.trend==='crash'&&!x.force?{k:'dud',c:{...c,noSold:true},r:{why:'crash',buy:0}}:{k:'check',c};
+ c.sold=K[0].pace;c.src=K[0].src;const r=calc(c,S);
+ if(!r.buy&&c.src==='shop'&&!K.some(k=>k.src==='tcg')&&v>=S.onlineMin)return{k:'check',c,note:paceText(c.sold,'shop')};
+ return{k:r.buy?'take':'dud',c,r,at:K[0].at}}
+let J=[],more=false;
+function drawStack(next){const L=D.stack;J=L.map(judge);if(!L.length)more=false;$('sform').hidden=L.length>0&&!more;if(!L.length){$('sres').innerHTML='';return}
+ const G={take:[],check:[],bulk:[],dud:[]};J.forEach((j,i)=>G[['pick','price'].includes(j.k)?'check':j.k].push(i));
+ const val=i=>L[i].market??1e9;for(const g of Object.values(G))g.sort((a,b)=>val(b)-val(a));const cnt=A=>A.reduce((a,i)=>a+L[i].qty,0);
+ const li=i=>{const x=L[i],j=J[i],c=j.c,nm=`<span><b>${x.qty} × ${esc(x.name)}</b> <span class="mute">${esc(full(x))}${full(x)?', ':''}${esc(CN[x.cond])}${x.market==null?'':', market '+usd(x.market)}</span>`,rm=`<button type="button" class="txt" data-rm="${i}" aria-label="Remove ${esc(x.name)}">Remove</button>`;
+  if(j.k==='take')return`<li>${nm}<br>${chip(c)} <span class="mute">${SW[j.r.temp]}, ${esc(paceText(c.sold,c.src))}${j.r.pass?`. Take ${j.r.buy} of ${x.qty}`:''}</span></span><span>${usd(j.r.credit*j.r.buy)}</span></li>`;
+  if(j.k==='bulk')return`<li>${nm}</span><span>${usd(j.r.credit*j.r.buy)}</span></li>`;
+  if(j.k==='dud')return`<li>${nm}<br>${j.r.why==='cond'?'':chip(c)+' '}<span class="mute">${j.r.why==='cond'?'We do not take this condition':j.r.why==='crash'?'Sales not checked':j.r.why==='full'?'Over the most copies to hold':SW[j.r.temp]+', '+esc(paceText(c.sold,c.src))}${j.at?', checked '+esc(day(j.at)):''}</span></span><span>${j.r.why==='cond'?'':`<button type="button" class="txt" data-fo="${i}" aria-label="Take ${esc(x.name)} anyway">Take anyway</button>`}</span></li>`;
+  const link=`<a target="_blank" rel="noopener" href="${x.pid?'https://www.tcgplayer.com/product/'+Math.floor(N(x.pid)):'https://www.tcgplayer.com/search/all/product?q='+encodeURIComponent((x.name+' '+(x.set||'')).trim())}">Open on TCGplayer</a>`;
+  if(j.k==='pick')return`<li>${nm}</span>${rm}<div class="in"><select id="sk-${i}" data-pk="${i}" aria-label="Printing of ${esc(x.name)}"><option value="">Which printing?</option>${j.o.slice(0,300).map((o,n)=>`<option value="${n}">${esc([o[2],o[3]&&'#'+o[3],o[4]].filter(Boolean).join(', '))} ${o[5]==null?'no price':usd(o[5])}</option>`).join('')}</select></div></li>`;
+  if(j.k==='price')return`<li>${nm}</span>${rm}<div class="in"><label for="sk-${i}">Market price ($)</label><input id="sk-${i}" data-pr="${i}" type="number" inputmode="decimal" min="0" step="0.01">${link}</div></li>`;
+  return`<li>${nm}${c.tpct!=null?'<br>'+chip(c):''}${j.note?`<br><span class="mute">Only ${esc(j.note)}, so check TCGplayer</span>`:''}</span>${rm}<div class="in">${c.tpct!=null?'':`<select id="st-${i}" data-tr="${i}" aria-label="Price trend of ${esc(x.name)}" style="flex:0 1 170px">${[['','Price trend?'],['up','Rising'],['flat','Steady'],['down','Falling'],['crash','Falling fast']].map(([v,t])=>`<option value="${v}" ${c.trend===v?'selected':''}>${t}</option>`).join('')}</select>`}<label for="sk-${i}">Sold in 30 days</label><input id="sk-${i}" data-so="${i}" type="number" inputmode="numeric" min="0" step="1">${link}</div></li>`};
+ const sec=(k,t,h)=>G[k].length?`<h3>${t}</h3><p class="mute">${h}</p><ul>${G[k].map(li).join('')}</ul>`:'';
+ const mv=(i,q)=>(L[i].market||0)*S[L[i].cond]/100*q,W=sum(G.take,i=>mv(i,J[i].r.buy)),A=sum([...G.take,...G.dud,...G.bulk],i=>mv(i,L[i].qty)),U=sum(G.check,i=>mv(i,L[i].qty)),blind=G.check.some(i=>L[i].market==null),cr=sum([...G.take,...G.bulk],i=>J[i].r.credit*J[i].r.buy),tk=sum(G.take,i=>J[i].r.buy),sh=A+U>0?W/(A+U):0,open=G.check.length&&(blind||U>(A+U)*.1);
+ const vd=!blind&&sh>=.6?['yes','Worth bringing in',`${tk} card${tk===1?' carries':'s carry'} ${Math.round(sh*100)}% of the value.`]:open?['wait','Not sure yet',`${G.check.length} different card${G.check.length===1?' needs':'s need'} a quick check before you decide.${W?` ${tk} already look${tk===1?'s':''} good.`:''}`]:W>0?['some','Worth it for part of the stack',`Take ${tk} and hand back the duds.`]:['no','Not worth bringing in',G.bulk.length&&!G.dud.length?'It is all bulk.':'Nothing here sells well enough at a price that is holding.'];
+ $('sres').innerHTML=`<div id="call" class="c-${vd[0]}" role="status"><div class="big">${vd[1]}</div><p>${vd[2]}</p>${W?`<p><b>${usd(W)}</b> worth taking out of <b>${usd(A+U)}</b> at market. Suggested credit so far <b>${usd(cr)}</b>.</p>`:''}</div><div id="sum">${[['take','worth taking'],['check','to check'],['bulk','bulk'],['dud','duds']].map(([k,t])=>`<div class="k-${k}"><div class="big">${cnt(G[k])}</div>${t}</div>`).join('')}</div>${L.some(x=>x.demo)?'<p class="mute">These are made-up example cards.</p>':''}`
+ +sec('check','Check these','Most valuable first. Look at the price chart and recent solds, type the number, then press Enter for the next one. Answers are remembered for 14 days.')
+ +sec('take','Worth taking','Selling, and the price is holding or the offer allows for the drop.')+sec('dud','Duds','Selling too slowly, or losing value. Hand these back.')+sec('bulk','Bulk','Under your bulk price, so sales were not checked.')
+ +`<div class="row" style="margin-top:18px">${G.take.length?`<button type="button" class="go" data-add="take">Add ${cnt(G.take)} worth taking</button>`:''}${G.bulk.length?`<button type="button" data-add="bulk">Add ${cnt(G.bulk)} bulk</button>`:''}<button type="button" data-add="more">Add more cards</button><button type="button" class="txt" data-add="clear">Clear stack</button></div>`;
+ if(next){const e=$('sres').querySelector('[data-so],[data-pr],[data-pk]');e?.focus()}}
+$('sres').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.matches('input')){e.preventDefault();e.target.blur()}});
+$('sres').addEventListener('change',e=>{const d=e.target.dataset,v=e.target.value;if(v===''&&d.tr==null)return;
+ if(d.tr!=null){D.stack[d.tr].trend=v;drawStack();keep();$('sk-'+d.tr)?.focus();return}
+ if(d.so!=null){const x=D.stack[d.so];x.sold=Math.max(0,N(v));remember({...J[d.so].c,demo:x.demo},x.sold)}else if(d.pr!=null)D.stack[d.pr].market=Math.max(0,N(v));else if(d.pk!=null)use(D.stack[d.pk],J[d.pk].o[+v]);else return;
+ drawStack(true);keep()});
+$('sres').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset,old=D.stack.slice();
+ if(d.rm!=null){const x=D.stack.splice(d.rm,1)[0];say(`Removed ${x.name}.`,()=>{D.stack=old;drawStack()})}
+ else if(d.fo!=null)D.stack[d.fo].force=true;
+ else if(d.add==='more'){more=true;drawStack();$('stext').focus();return}
+ else if(d.add==='clear'){D.stack=[];$('smsg').textContent='';say('Stack cleared.',()=>{D.stack=old;drawStack()})}
+ else if(d.add){const demo=D.stack.some(x=>x.demo);if(demo&&D.lines.length&&!D.demo){say('Example cards cannot go into a real trade. Clear the stack first.');return}
+  if(!demo&&D.demo)D.lines=[];D.demo=demo;const put=D.stack.filter((x,i)=>J[i].k===d.add).length;D.lines.push(...J.filter(j=>j.k===d.add).map(j=>line(j.c)));D.stack=D.stack.filter((x,i)=>J[i].k!==d.add);say(`Added ${put} line${put===1?'':'s'} to the trade.`)}
+ drawStack();refresh()});
+function setMode(m){D.mode=m;for(const e of document.getElementsByName('mode'))e.checked=e.value===m;$('stack').hidden=m!=='stack';$('card').hidden=m==='stack'}
+for(const e of document.getElementsByName('mode'))e.onchange=()=>{setMode(e.value);keep()};
+const col=(h,A)=>{const H=h.map(k=>norm(k));for(const a of A){const i=H.indexOf(a);if(i>=0)return i}return -1},num=v=>{const n=parseFloat(String(v??'').replace(/[$,\s]/g,''));return Number.isFinite(n)?n:null};
+const condOf=t=>{t=norm(t);return/damag|^dmg|^d$|poor/.test(t)?'dmg':/heav|^hp/.test(t)?'hp':/moder|^mp/.test(t)?'mp':/light|^lp/.test(t)?'lp':/near|mint|^nm/.test(t)?'nm':''};
+const gameOf=t=>{t=norm(t);return/magic|mtg/.test(t)?'Magic':/pokemon/.test(t)?'Pokémon':/one piece/.test(t)?'One Piece':''};
+function addStack(R){more=false;const L=D.stack.some(x=>x.demo)?[]:D.stack,K=x=>[x.game,norm(x.name),norm(x.set||''),norm(x.num||''),norm(x.print||''),x.cond].join('|'),M=new Map(L.map(x=>[K(x),x]));
+ for(const x of R){const o=M.get(K(x));if(o)o.qty+=x.qty;else{M.set(K(x),x);L.push(x)}}D.stack=L;for(const g of new Set(L.map(x=>x.game)))loadGame(g);drawStack(true);keep()}
+$('sform').addEventListener('submit',e=>{e.preventDefault();const g=$('sgame').value,cond=$('scond').value,R=[];
+ for(let t of $('stext').value.split('\n')){t=t.trim();if(!t||/^(deck|sideboard|commander)$/i.test(t))continue;const q=t.match(/^(\d+)\s*[xX]?\s+(.+)$/);let n=(q?q[2]:t),pr='';const fo=n.match(/^(.+?)\s+(?:\*F\*|\(?((?:reverse )?(?:holo)?foil|reverse holo|holo)\)?)$/i);if(fo){n=fo[1];pr=/reverse/i.test(fo[2]||'')?'Reverse Holofoil':'Foil'}
+  const m=n.match(/^(.+?)\s+[(\[]([^)\]]+)[)\]]\s*(?:#?(\S+))?\s*$/)||(z=>z&&[0,z[1],'',z[2]])(n.match(/^(.+?)\s+#?(\S*\d+\/\S*\d+|[A-Z]+\d*-[A-Z]?\d+|#\d+)$/i));
+  R.push({game:g,cond,qty:q?Math.max(1,+q[1]):1,name:(m?m[1]:n).slice(0,120),set:m?m[2]:'',num:(m?.[3]||'').replace(/^#/,''),print:pr,market:null})}
+ if(!R.length){$('smsg').textContent='Paste at least one card first.';return}
+ $('stext').value='';$('smsg').textContent=rowsFor(g).length?'':`There is no ${g} price list on this device, so prices have to be typed in. Load one on the Rules tab.`;addStack(R)});
+$('sfile').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const[h=[],...B]=parseCSV((await f.text()).replace(/^\ufeff/,'')),c={n:col(h,['product name','card name','name','card','title']),s:col(h,['set name','set','edition','expansion']),u:col(h,['number','collector number','card number']),m:col(h,['tcg market price','market price','marketprice','market','price']),c:col(h,['condition']),p:col(h,['printing','finish','variant','foil']),g:col(h,['product line','game','category'])},Q=['add to quantity','quantity','qty','count','total quantity'].map(k=>col(h,[k])).filter(i=>i>=0);
+  if(c.n<0)throw'That file has no card name column. Send Claude a copy and it can be set up.';let skip=0;const R=[];
+  for(const b of B){const v=k=>c[k]<0?'':(b[c[k]]||'').trim();if(!v('n'))continue;const g=c.g<0?$('sgame').value:gameOf(v('g'));if(!g){skip++;continue}const ct=v('c'),pr=v('p')||(ct.match(/(reverse holofoil|holofoil|foil)/i)?.[1]||'');
+   R.push({game:g,cond:condOf(ct)||$('scond').value,qty:Math.max(1,Math.floor(Q.map(i=>num(b[i])).find(n=>n>0)||1)),name:v('n').slice(0,120),set:v('s'),num:v('u'),print:/^(false|no|0|normal)$/i.test(pr)?'':/^(true|yes|1)$/i.test(pr)?'Foil':pr,market:num(v('m'))})}
+  if(!R.length)throw'No Magic, Pokémon or One Piece cards were found in that file.';$('smsg').textContent=`Loaded ${R.length} line${R.length===1?'':'s'}.${skip?` Skipped ${skip} from other games.`:''}`;addStack(R)}catch(x){$('smsg').textContent=typeof x==='string'?x:'That file could not be read.'}e.target.value=''};
+$('sdemo').onclick=()=>{if(D.stack.length&&!D.stack.some(x=>x.demo)){$('smsg').textContent='Clear the stack first to see the example.';return}$('smsg').textContent='';D.stack=[['Magic','Example fast staple',4,12,140,12],['Pokémon','Example steady holo',2,8,30,-14],['One Piece','Example leader to check',1,25,null,22],['Magic','Example rare to check',2,6,null,2],['Magic','Example quiet mythic',1,18,2,18],['Pokémon','Example hype promo',3,9,25,-38],['Magic','Example common',60,.08,null,0]].map(([game,name,qty,market,sold,tpct])=>({game,name,qty,market,sold,tpct,cond:'nm',set:'',num:'',print:'',demo:true}));drawStack();keep()};
+$('sgame').onchange=()=>{for(const e of document.getElementsByName('game'))e.checked=e.value===$('sgame').value;loadGame();keep()};$('stext').oninput=$('scond').onchange=keep;
+function salesStat(){$('salesmsg').textContent=sales?`${sales.items.length.toLocaleString('en-US')} products loaded, covering ${sales.days} days, from ${day(sales.asof)}.${Date.now()-sales.asof>FRESH?' That is getting old, so load a new one.':''}`:'No sales report loaded yet.'}
+$('salesfile').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const[h=[],...B]=parseCSV((await f.text()).replace(/^\ufeff/,'')),t=col(h,['product title','product','title','product name']),v=col(h,['variant title','product variant title','variant']),q=col(h,['net quantity','net items sold','net units sold','units sold','items sold','quantity ordered','quantity']);
+  if(t<0||q<0)throw'That file needs a product title column and a quantity column. Send Claude a copy and it can be set up.';
+  const items=B.filter(b=>b[t]&&num(b[q])>0).map(b=>({b:base(b[t]),t:norm(b[t]+' '+(v<0?'':b[v])),br:/[\[(]/.test(b[t]),q:num(b[q])}));if(!items.length)throw'No sales were found in that file.';
+  sales={key:'sales',items,days:Math.max(1,N($('sdays').value)||90),asof:f.lastModified||Date.now()};salesStat();try{await idb('readwrite',s=>s.put(sales))}catch{$('salesmsg').textContent+=' This browser will not keep it after you close the page.'}drawStack()}catch(x){$('salesmsg').textContent=typeof x==='string'?x:'That file could not be read.'}e.target.value=''};
+function parseCSV(t){const R=[];let r=[],f='',q=false;for(let i=0;i<t.length;i++){const c=t[i];if(q){if(c==='"'){if(t[i+1]==='"'){f+='"';i++}else q=false}else f+=c}else if(c==='"')q=true;else if(c===','){r.push(f);f=''}else if(c==='\n'){r.push(f.replace(/\r$/,''));R.push(r);r=[];f=''}else f+=c}if(f||r.length){r.push(f);R.push(r)}return R}
+function readSet(text,file,at){const[h,...R]=parseCSV(text.replace(/^\ufeff/,'')),c=Object.fromEntries((h||[]).map((k,i)=>[k.trim(),i]));
+ for(const k of['productId','name','categoryId','groupId','marketPrice'])if(!(k in c))throw`${file} is missing the ${k} column. Pick the products and prices file.`;
+ const v=(r,k)=>k in c?r[c[k]]??'':'',B=R.filter(r=>v(r,'productId'));if(!B.length)throw`${file} has no cards in it.`;
+ const game=GID[v(B[0],'categoryId')];if(!game)throw`${file} is not Magic, Pokémon or One Piece.`;
+ const name=file.replace(/\.csv$/i,'').replace(/ \(\d+\)$/,'').replace(/ProductsAndPrices$/i,'').replace(/([a-z0-9])([A-Z])/g,'$1 $2')||'Set '+v(B[0],'groupId');
+ const rows=B.filter(r=>v(r,'extNumber')||v(r,'extRarity')).map(r=>[N(v(r,'productId')),v(r,'name'),name,v(r,'extNumber'),v(r,'subTypeName'),v(r,'marketPrice')===''?null:N(v(r,'marketPrice'))]);
+ if(!rows.length)throw`${file} has no single cards in it.`;return{key:game+'|'+v(B[0],'groupId'),game,name,asof:at,rows}}
+const idb=(m,f)=>new Promise((ok,no)=>{const o=indexedDB.open('ggkc-prices',1);o.onupgradeneeded=()=>o.result.createObjectStore('sets',{keyPath:'key'});o.onerror=()=>no(o.error);o.onsuccess=()=>{const t=o.result.transaction('sets',m),q=f(t.objectStore('sets'));t.oncomplete=()=>{o.result.close();ok(q?.result)};t.onerror=t.onabort=()=>no(t.error)}});
+function sets(){const G=Object.keys(shared?.games||{});$('shared').textContent=G.length?`Shared price lists from ${day(shared.asof)} are loaded for ${G.join(', ')}.`:'No shared price list yet. Prices come from the files loaded below, or are typed in.';
+ $('setlist').innerHTML=own.map((o,i)=>`<li class="row" style="justify-content:space-between;border-top:1px solid var(--edge)"><span><b>${esc(o.name)}</b> <span class="mute">${esc(o.game)}, ${o.rows.length} printing${o.rows.length===1?'':'s'}, ${esc(day(o.asof))}</span></span><button type="button" class="txt" data-s="${i}" aria-label="Remove ${esc(o.name)}">Remove</button></li>`).join('')}
+$('files').onchange=async e=>{const F=[...e.target.files],bad=[];let n=0,mem=false;$('fmsg').textContent='Reading…';
+ for(const f of F)try{const o=readSet(await f.text(),f.name,f.lastModified||Date.now());own=own.filter(x=>x.key!==o.key).concat(o);n++;try{await idb('readwrite',s=>s.put(o))}catch{mem=true}}catch(x){bad.push(typeof x==='string'?x:`${f.name} could not be read.`)}
+ e.target.value='';$('fmsg').textContent=[n&&`Loaded ${n} set${n===1?'':'s'}.`,mem&&'This browser will not keep them after you close the page.',...bad].filter(Boolean).join(' ');sets();idx.clear();index();hits();drawStack()};
+$('setlist').onclick=async e=>{const b=e.target.closest('[data-s]');if(!b)return;const o=own.splice(b.dataset.s,1)[0];sets();idx.clear();index();try{await idb('readwrite',s=>s.delete(o.key))}catch{}say(`Removed ${o.name}.`,()=>{own.push(o);idb('readwrite',s=>s.put(o)).catch(()=>{});sets();idx.clear();index()})};
+(async()=>{try{const all=await idb('readonly',s=>s.getAll())||[];own=all.filter(o=>o.rows);sales=all.find(o=>o.key==='sales')||null}catch{}
+ try{const x=await fetch('prices/index.json',{cache:'no-cache'});if(x.ok)shared=await x.json()}catch{}sets();idx.clear();salesStat();loadGame();for(const g of new Set(D.stack.map(x=>x.game)))if(g!==gameNow())loadGame(g);drawStack()})();
+
+fill(S);window.claude?.hot?.snapshot?.(()=>{keep();return JSON.parse(JSON.stringify(D))});
+if(window.claude?.hot?.ready)window.claude.hot.ready(start);else start(window.claude?.hot?.data);
+
+(async()=>{
+ const slow=setTimeout(()=>{if(state==='wait'){state='off';ticket();log()}},10000);
+ const bad=()=>{clearTimeout(slow);if(state!=='ok'){state='off';ticket();log()}else say('Lost the connection to the trade log. Reload to see new trades.')};
+ try{db=await window.claude?.use?.('db')||null;if(!db)return bad();
+  db.doc('config/main').onSnapshot(s=>{if(s.exists){S={...BASE,...s.data()};rulesSet=true}else{S={...BASE};rulesSet=false}$('rulesmsg').hidden=rulesSet;if(!D.rules)fill(S);reprice()},()=>say('The trade rules did not load, so offers use the starter numbers.'));
+  db.collection('checks').orderBy('at','desc').limit(1000).onSnapshot(s=>{checks=new Map(s.docs.map(d=>[d.id,d.data()]));if(!document.activeElement?.closest?.('#sres'))drawStack()},()=>{});
+  db.collection('buys').orderBy('at','desc').limit(300).onSnapshot(s=>{clearTimeout(slow);state='ok';buys=s.docs.map(d=>({...d.data(),id:d.id}));log();verdict();ticket()},bad);
+ }catch{bad()}
+ try{const dl=await window.claude.use('downloads');if(dl){$('csv').hidden=false;$('csv').onclick=async()=>{const q=v=>{v=String(v??'');if(typeof v==='string'&&/^[=+\-@\t]/.test(v))v="'"+v;return'"'+v.replace(/"/g,'""')+'"'};
+  const rows=[['Date','Staff','Customer','Customer takes','Trade total','Suggested total','Age','ID checked','Game','Card','Set','Condition','Market','Sold per 30 days','Sales from','Price trend','30 day change %','Copies','Suggested credit each','Store','TCGplayer','Bulk','Listed']];
+  for(const b of buys)(b.lines||[]).forEach((l,i)=>rows.push([day(b.at),b.staff,b.cust,b.method,b.paid,b.offerCredit,b.age==='guardian'?'Under 18, guardian present':'18 or older',b.idChecked?'yes':'no',l.game,l.name,l.set,CN[l.cond],l.market,l.noSold?'':Math.round(l.pace*10)/10,l.noSold?'':l.src==='shop'?'GGKC':'TCGplayer',l.trend?TW[l.trend]:'',l.tpct??'',l.buy,l.credit,l.store,l.online,l.bulk,l.online?(b.listed?.[i]?'yes':'no'):'']));
+  try{await dl.save({filename:'ggkc-trade-log.csv',data:'\ufeff'+rows.map(r=>r.map(q).join(',')).join('\r\n')})}catch{say('The export was not saved.')}}}}catch{}
+})();
+}
+</script></body></html>

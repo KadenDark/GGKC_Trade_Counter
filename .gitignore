@@ -1,0 +1,12 @@
+# Built daily by tools/refresh_prices.py
+prices/
+prices_cache/
+
+# May hold store or customer data
+*.csv
+*.xlsx
+.env
+.env.*
+
+__pycache__/
+.DS_Store
