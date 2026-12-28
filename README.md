@@ -18,8 +18,19 @@ Every cutoff and percentage can be changed on the Rules tab. The numbers in the 
 |---|---|
 | `index.html` | The whole app: page, styles and code in one file, with no build step |
 | `tools/refresh_prices.py` | Builds the price lists from [TCGCSV](https://tcgcsv.com) |
+| `.github/workflows/publish.yml` | Builds the prices and publishes the site to GitHub Pages every day |
 
 The price lists are about 14 MB and change daily, so they are not stored in the repo.
+
+## The public proof of concept
+
+A GitHub Actions job runs every day at 20:41 UTC, shortly after TCGCSV updates. It builds fresh prices and publishes them with the app to GitHub Pages. It also runs on every push to `main`, and it can be started by hand from the Actions tab.
+
+To turn it on, go to Settings, then Pages, and set the source to GitHub Actions.
+
+If a run fails, the last good version stays up. GitHub pauses scheduled jobs in a public repo after 60 days with no activity, and they can be turned back on from the Actions tab.
+
+Anyone with the link can open the page and see the starter percentages, so it is for trying the idea out and not for real store numbers.
 
 ## Run it on your computer
 

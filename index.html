@@ -2,6 +2,7 @@
 <html lang="en"><head><meta charset="utf-8">
 <title>GGKC trade counter</title>
 <meta name="claude:search" content="A trading card trade-in tool for the counter at a game store. Staff paste or load a whole stack of cards and it sorts them into worth taking, needs a sales check, bulk and duds, or they enter one card at a time. It gives one verdict for the whole list from the price trend and recent sales, and suggests a store credit offer based on how fast the card moves, then says whether copies go to the store case, TCGplayer or bulk. Looks up market prices by card name from TCGCSV price lists. Saves a shared trade log with a to-list queue and editable trade rules. Black and charcoal with yellow accents. Also a trade-in calculator or card intake app.">
+<meta name="robots" content="noindex,nofollow">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Oswald:wght@400;500;600&family=Archivo+Narrow:wght@400;500;600;700&display=swap">
 <style>
@@ -35,6 +36,7 @@ nav [aria-selected=true]{color:var(--tag);border-color:var(--tag)}
 </style>
 <header><div class="w"><h1>GGKC trade counter</h1><nav role="tablist" aria-label="Views">
 <button role="tab" id="t-buy" aria-controls="v-buy" aria-selected="true">Trade</button><button role="tab" id="t-log" aria-controls="v-log" aria-selected="false">Trade log</button><button role="tab" id="t-rules" aria-controls="v-rules" aria-selected="false">Rules</button></nav></div></header>
+<div id="poc" hidden style="background:var(--tag);color:#000;padding:8px 0;font-weight:600"><div class="w">Proof of concept. Check cards here, but trades, rules and sales numbers are not saved or shared.</div></div>
 <div id="note" role="status" hidden><div class="w" id="notetext"></div></div>
 
 <style>
@@ -400,6 +402,7 @@ if(window.claude?.hot?.ready)window.claude.hot.ready(start);else start(window.cl
 
 (async()=>{
  const slow=setTimeout(()=>{if(state==='wait'){state='off';ticket();log()}},10000);
+ $('poc').hidden=!/(^|\.)github\.io$|^localhost$/.test(location.hostname);
  const bad=()=>{clearTimeout(slow);if(state!=='ok'){state='off';ticket();log()}else say('Lost the connection to the trade log. Reload to see new trades.')};
  try{db=await window.claude?.use?.('db')||null;if(!db)return bad();
   db.doc('config/main').onSnapshot(s=>{if(s.exists){S={...BASE,...s.data()};rulesSet=true}else{S={...BASE};rulesSet=false}$('rulesmsg').hidden=rulesSet;if(!D.rules)fill(S);reprice()},()=>say('The trade rules did not load, so offers use the starter numbers.'));
