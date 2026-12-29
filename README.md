@@ -29,7 +29,7 @@ The price lists are about 14 MB and change daily, so they are not stored in the 
 
 ## The public proof of concept
 
-A GitHub Actions job runs every day at 20:41 UTC, shortly after TCGCSV updates. It builds fresh prices and publishes them with the app to GitHub Pages. It also saves the price lists to the `data` branch, which holds only the newest copy, so the Claude version can use the same files. TCGCSV limits how many past price files can be downloaded at once, so the job keeps the last month of them in the GitHub Actions cache and only fetches what is missing. It also runs on every push to `main`, and it can be started by hand from the Actions tab.
+TCGCSV posts new prices at about 20:05 UTC each day. A GitHub Actions job starts at 20:17 UTC and waits until that day's prices are up. It builds fresh prices and publishes them with the app to GitHub Pages. It also saves the price lists to the `data` branch, which holds only the newest copy, so the Claude version can use the same files. TCGCSV limits how many past price files can be downloaded at once, so the job keeps the last month of them in the GitHub Actions cache and only fetches what is missing. It also runs on every push to `main`, and it can be started by hand from the Actions tab.
 
 To turn it on, go to Settings, then Pages, and set the source to GitHub Actions.
 

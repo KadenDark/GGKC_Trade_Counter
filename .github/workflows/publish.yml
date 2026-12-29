@@ -2,8 +2,8 @@ name: Publish site with daily prices
 
 on:
   schedule:
-    # 20:41 UTC, a little after TCGCSV posts new prices around 20:00 UTC
-    - cron: "41 20 * * *"
+    # TCGCSV posts new prices at about 20:05 UTC every day, all year
+    - cron: "17 20 * * *"
   push:
     branches: [main]
   workflow_dispatch:
@@ -20,7 +20,7 @@ concurrency:
 jobs:
   publish:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 60
     environment:
       name: github-pages
       url: ${{ steps.deploy.outputs.page_url }}
@@ -36,6 +36,15 @@ jobs:
           path: build/prices_history
           key: price-history-${{ github.run_id }}
           restore-keys: price-history-
+      - name: Wait for today's TCGCSV prices
+        if: github.event_name == 'schedule'
+        run: |
+          for i in $(seq 1 10); do
+            code=$(curl -s -o /dev/null -w '%{http_code}' -I -A 'GGKCTradeCounter/1.0.0' "https://tcgcsv.com/archive/tcgplayer/prices-$(date -u +%F).ppmd.7z" || true)
+            if [ "$code" = 200 ]; then echo "Today's prices are ready"; exit 0; fi
+            echo "Not ready yet ($code)"; sleep 180
+          done
+          echo "::warning::Today's prices were not up after 30 minutes, so this run uses the newest ones available"
       # If this fails, nothing is published and the last good version stays up
       - run: python3 -u tools/refresh_prices.py build/prices
       - run: |
