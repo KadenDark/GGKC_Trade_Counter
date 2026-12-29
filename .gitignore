@@ -1,3 +1,6 @@
+build/
+site/
+prices_history/
 # Built daily by tools/refresh_prices.py
 prices/
 prices_cache/

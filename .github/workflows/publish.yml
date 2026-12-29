@@ -9,7 +9,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write # saves the newest price lists to the data branch
   pages: write
   id-token: write
 
@@ -30,15 +30,31 @@ jobs:
         with:
           python-version: "3.13"
       - run: pip install py7zr requests
+      # Past price files are kept between runs, so each run only downloads what is missing
+      - uses: actions/cache@v6
+        with:
+          path: build/prices_history
+          key: price-history-${{ github.run_id }}
+          restore-keys: price-history-
       # If this fails, nothing is published and the last good version stays up
-      - run: python3 -u tools/refresh_prices.py site/prices
+      - run: python3 -u tools/refresh_prices.py build/prices
       - run: |
+          mkdir -p site
+          cp -r build/prices site/prices
           cp index.html site/
           printf 'User-agent: *\nDisallow: /\n' > site/robots.txt
-          rm -rf site/prices_cache
       - uses: actions/configure-pages@v6
       - uses: actions/upload-pages-artifact@v5
         with:
           path: site
       - id: deploy
         uses: actions/deploy-pages@v5
+      - name: Save the price lists to the data branch
+        env:
+          TOKEN: ${{ github.token }}
+        run: |
+          cd build/prices
+          git init -q -b data
+          git add index.json magic.json pokemon.json onepiece.json
+          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -q -m "Price lists $(date -u +%F)"
+          git push -q -f "https://x-access-token:$TOKEN@github.com/${{ github.repository }}.git" data
