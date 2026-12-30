@@ -51,6 +51,11 @@ nav [aria-selected=true]{color:var(--tag);border-color:var(--tag)}
 #lines{list-style:none;margin:0;padding:0}#lines li{border-top:1px solid var(--edge);padding:10px 0;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px}#lines b{font-weight:700}#lines .p{text-align:right;font-weight:700}
 #lines .act{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:0 8px;align-items:center;justify-content:space-between}
 .rt{font-size:14px;font-weight:600}.rt i{font-style:normal;margin-right:10px}.i-online{color:var(--blue)}.i-pass{color:var(--red)}
+.st{display:inline-flex;align-items:center;gap:6px}.st button{width:44px;padding:0;font-size:22px;line-height:1}.st b{min-width:3.2em;text-align:center;font-variant-numeric:tabular-nums}
+#verdict .st button{border-color:#000}#verdict .st b{font-size:22px}
+#lines .pc{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:4px 12px;align-items:center;margin-top:4px}
+.lk{padding:8px 12px;border-color:var(--line)}.lk[aria-pressed=true]{background:var(--tag);border-color:var(--tag);color:#000}
+#adj{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;justify-content:space-between;border-top:1px solid var(--edge);padding-top:12px}#adj p{font-weight:700}#adj p.mute{font-weight:400}
 #tot{border-top:2px solid var(--tag);padding-top:12px}#tot .big{font-size:40px}
 textarea{width:100%;font:inherit;font-size:16px;color:inherit;background:#000;border:1.5px solid var(--line);border-radius:6px;padding:10px;resize:vertical}
 #sum{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:18px 0 4px}#sum>div{border-top:6px solid var(--line);padding-top:6px;font-size:15px;line-height:1.25}#sum .big{font-size:34px}#sum .k-take{border-color:var(--tag)}#sum .k-check{border-color:var(--blue)}#sum .k-dud{border-color:var(--red)}
@@ -90,7 +95,8 @@ textarea{width:100%;font:inherit;font-size:16px;color:inherit;background:#000;bo
 <div class="t"><label for="qty">Customer has</label><input id="qty" type="number" inputmode="numeric" min="1" step="1" value="1" required></div>
 <div class="t"><label for="have">We already have</label><input id="have" type="number" inputmode="numeric" min="0" step="1" value="0" required></div>
 <div id="verdict" aria-live="polite"><p id="v-head">Enter a price and units sold to get an offer.</p>
-<div class="top"><div><div class="big" id="v-credit">$0.00</div>suggested store credit each</div></div>
+<div class="top"><div><div class="big" id="v-credit">$0.00</div>store credit each</div>
+<div id="v-pct" hidden role="group" aria-label="Trade value for this card"><div class="st"><button type="button" id="v-dn" data-d="-5" aria-label="Lower this card by 5%">−</button><b id="v-p"></b><button type="button" id="v-up" data-d="5" aria-label="Raise this card by 5%">+</button></div><div><span id="v-sug"></span> <button type="button" class="txt" id="v-rs" style="padding:4px;min-height:0">Reset</button></div></div></div>
 <div id="meter"></div><p id="v-route"></p></div>
 <div id="v-how"></div>
 <label class="row" id="forcebox" hidden style="font-size:16px"><input type="checkbox" id="force"> <span id="forcetext">Take it anyway</span></label>
@@ -100,7 +106,8 @@ textarea{width:100%;font:inherit;font-size:16px;color:inherit;background:#000;bo
 <section id="ticket" aria-label="This trade"><div class="row" style="justify-content:space-between"><h2>This trade</h2><button type="button" class="txt" id="wipe" hidden>Clear trade</button></div>
 <div id="empty"><p>No cards yet. Add the first one and the running offer shows here.</p><button type="button" id="demo" style="margin-top:12px">Load an example</button></div>
 <ul id="lines"></ul>
-<div id="pay" hidden style="display:grid;gap:14px"><div id="tot"><div><div class="big" id="s-credit"></div>suggested offer</div></div>
+<div id="pay" hidden style="display:grid;gap:14px"><div id="adj" role="group" aria-label="Trade value for every unlocked card"><div><p id="g-lab"></p><p class="mute"><span id="g-note"></span> <button type="button" class="txt" id="g-rs" style="padding:4px;min-height:0">Reset</button></p></div><div class="st"><button type="button" id="g-dn" data-d="-5" aria-label="Lower every unlocked card by 5%">−</button><b id="g-p"></b><button type="button" id="g-up" data-d="5" aria-label="Raise every unlocked card by 5%">+</button></div></div>
+<div id="tot" role="status"><div><div class="big" id="s-credit"></div><span id="s-lab">suggested offer</span></div></div>
 <p class="mute" id="s-back"></p>
 <fieldset class="seg"><legend>Customer takes</legend><label><input type="radio" name="method" id="m-credit" value="credit" checked><span>Store credit</span></label><label><input type="radio" name="method" id="m-product" value="product"><span>Product from the shop</span></label></fieldset>
 <div class="two"><div><label for="paid">Agreed value, if different ($)</label><input id="paid" type="number" inputmode="decimal" min="0" step="0.01"></div><div><label for="staff">Staff initials</label><input id="staff" maxlength="20"></div></div>
@@ -131,7 +138,7 @@ textarea{width:100%;font:inherit;font-size:16px;color:inherit;background:#000;bo
 </style>
 <main id="v-rules" class="w" role="tabpanel" aria-labelledby="t-rules" hidden><form id="rules">
 <div><p id="rulesmsg"><b>These are starter numbers, not GGKC policy.</b> Have the owner set them before the first real trade.</p></div>
-<div><h2>Speed sets the suggested offer</h2><p>Units sold are converted to a 30 day pace. Anything slower than Slow is niche, and the suggestion is a pass. These percentages only set a starting point. Store policy is that there is no set trade-in percentage, and staff can agree on a different value.</p>
+<div><h2>Speed sets the suggested offer</h2><p>Units sold are converted to a 30 day pace. Anything slower than Slow is niche, and the suggestion is a pass. These percentages only set a starting point. Store policy is that there is no set trade-in percentage, so staff can raise or lower any card, or the whole trade, in 5% steps.</p>
 <table><thead><tr><th>Speed</th><th>Sold at GGKC per 30 days, at least</th><th>Credit, % of market</th><th>Most copies to hold</th></tr></thead><tbody id="tiers"></tbody></table></div>
 <div><h2>Each game has its own pace</h2><p>The same number of sales means different things in each game. Magic buyers are spread over far more printings, so 15 copies a month is solid there and slow for Pokémon. Without real solds, the app goes by the share of days the price changed. With real solds, it goes by copies sold on TCGplayer.</p>
 <table><thead><tr><th>Game</th><th>Slow from, sold per 30 days</th><th>Steady from</th><th>Fast from</th><th>Dud at or under, % of days</th><th>Steady from, % of days</th><th>Fast from, % of days</th></tr></thead><tbody id="games"></tbody></table></div>
@@ -156,27 +163,30 @@ const TI=[['fast','Fast'],['steady','Steady'],['slow','Slow']],CN={nm:'Near mint
 let S={...BASE},rulesSet=false,db=null,buys=[],state='wait',editing=null,saving=false;
 let src='tcg',sales=null,checks=new Map();
 let picked=null,shared=null,own=[];const lists={},GID={1:'Magic',3:'Pokémon',68:'One Piece'};
-let D={form:{},lines:[],stack:[],mode:'stack',rules:null,demo:false};
+let D={form:{},lines:[],stack:[],mode:'stack',rules:null,demo:false,adj:0};
+let lock=null; // percentage set by hand on the card in the form
+const clampP=n=>Math.max(0,Math.min(100,n));
 const F=['trend','name','set','market','sold','days','cond','qty','have'],P=['paid','staff','cust','stext','sgame','scond'];
 
 const GK={'Magic':'M','Pokémon':'P','One Piece':'O'},SK=['slowMin','steadyMin','fastMin','quiet','busy','hot'];
 // Each game has its own cutoffs, because the same number of sales means different things in each
 const forGame=(S,g)=>{const o={...S};SK.forEach(k=>o[k]=S[k+(GK[g]||'M')]);return o};
-function calc(c,S0){const S=forGame(S0,c.game);
+// c.lock is a percentage set by hand. adj moves every card that is not locked.
+function calc(c,S0,adj=0){const S=forGame(S0,c.game);
  const v=c.market*S[c.cond]/100,pace=c.sold*30/c.days,q=c.qty;
- const r={v,pace,tier:'niche',buy:0,pass:q,credit:0,store:0,online:0,bulk:0,back:0,why:''};
+ const r={v,pace,tier:'niche',buy:0,pass:q,credit:0,store:0,online:0,bulk:0,back:0,why:'',pct:null,base:null,sug:0};
  const w=c.src==='shop'?'Shop':'Min';for(const[k]of TI)if(pace>=S[k+w]){r.tier=k;break}
  r.temp=r.tier;const fell=(c.trend==='down'||c.trend==='crash')&&r.tier!=='niche';if(fell)r.tier=c.trend==='crash'?(r.tier==='fast'?'slow':'niche'):{fast:'steady',steady:'slow',slow:'niche'}[r.tier];
  if(v<=0){r.why='cond';return r}
- if(v<S.bulkLine){r.buy=r.bulk=q;r.pass=0;r.credit=S.bulkCredit/1000;r.back=r.credit*q;r.why='bulk';return r}
+ if(v<S.bulkLine){r.buy=r.bulk=q;r.pass=0;r.credit=r.sug=S.bulkCredit/1000;r.back=r.credit*q;r.why='bulk';return r}
  const k=r.tier==='niche'?'slow':r.tier,room=r.tier==='niche'?0:Math.max(0,S[k+'Max']-c.have);
  r.buy=c.force?q:Math.min(q,room);r.pass=q-r.buy;r.why=r.tier==='niche'?(fell?'fall':'niche'):r.pass||c.force&&q>room?'full':'';
- if(r.buy){r.credit=cents(v*S[k+'Credit']/100)}
+ if(r.buy){r.base=S[k+'Credit'];r.pct=clampP(c.lock??r.base+adj);r.credit=cents(v*r.pct/100);r.sug=cents(v*r.base/100)}
  const net=v-Math.min(v*S.fee/100,75)-v*S.pay/100-S.flat-S.mail;
  r.store=v>=S.onlineMin&&net>r.credit?Math.min(r.buy,Math.max(0,S.caseMax-c.have)):r.buy;r.online=r.buy-r.store;
  r.back=r.store*v+r.online*net;return r}
 
-const form=()=>{const c={game:document.querySelector('[name=game]:checked').value,name:$('name').value.trim(),set:$('set').value.trim(),cond:$('cond').value,trend:$('trend').value,tpct:null,tpct90:null,force:$('force').checked,src,...(picked||{pid:0,asof:'',tpct:null,tpct90:null,was30:null,act:null})};for(const k of['market','sold','days','qty','have'])c[k]=Math.max(0,N($(k).value));c.noSold=$('sold').value==='';c.qty=Math.floor(c.qty);c.have=Math.floor(c.have);return c};
+const form=()=>{const c={game:document.querySelector('[name=game]:checked').value,name:$('name').value.trim(),set:$('set').value.trim(),cond:$('cond').value,trend:$('trend').value,tpct:null,tpct90:null,force:$('force').checked,lock,src,...(picked||{pid:0,asof:'',tpct:null,tpct90:null,was30:null,act:null})};for(const k of['market','sold','days','qty','have'])c[k]=Math.max(0,N($(k).value));c.noSold=$('sold').value==='';c.qty=Math.floor(c.qty);c.have=Math.floor(c.have);return c};
 const routeText=r=>[r.store&&`${r.store} to the store case`,r.online&&`${r.online} to TCGplayer`,r.bulk&&`${r.bulk} to bulk`,r.pass&&`pass on ${r.pass}`].filter(Boolean);
 const paceText=(n,s)=>`about ${n<10?Math.round(n*10)/10:Math.round(n)} sold ${s==='shop'?'at GGKC ':''}per 30 days`;
 const pctOf=(now,then)=>now>0&&then>0?Math.round((now/then-1)*100):null,dirOf=p=>p==null?'':p<=-S.crash?'crash':p<=-S.move?'down':p>=S.move?'up':'flat';
@@ -187,11 +197,12 @@ const chip=c=>`<span class="tr tr-${c.trend||'none'}">${c.trend?TI2[c.trend]+' '
 const each=n=>n&&n<.01?(n*100).toFixed(1)+'¢':usd(n);
 
 function verdict(){
- const c=form(),need=!(c.market>0&&c.market*S[c.cond]/100<S.bulkLine)&&!c.act,x0=c.noSold&&c.act&&estimate(c),ok=$('market').value!==''&&(!need||!c.noSold)&&c.qty>0,r=calc(c,S);
+ const c=form(),need=!(c.market>0&&c.market*S[c.cond]/100<S.bulkLine)&&!c.act,x0=c.noSold&&c.act&&estimate(c),ok=$('market').value!==''&&(!need||!c.noSold)&&c.qty>0,r=calc(c,S,D.adj);
  $('sold').required=need;$('sold').placeholder=need?'':'Not needed';$('soldlab').textContent=need?'Units sold':'Units sold (optional)';
  const label=SW[r.temp||r.tier],pc=c.est?`price changed on ${moved(c.act)}`:paceText(r.pace,c.src);
  $('v-head').textContent=!ok?'Enter a price and units sold to get an offer.':r.why==='cond'?(c.market?'Pass. We do not take this condition.':'Enter a market price above zero.'):r.why==='bulk'?`Bulk. Worth less than ${usd(S.bulkLine)}, so it gets the bulk rate.`:r.buy===0?(r.why==='niche'?`Pass. ${label}, ${pc}.`:r.why==='fall'?`Pass. ${TW[c.trend]}, and it is not selling fast enough to risk it (${pc}).`:`Pass. We already hold enough copies (limit ${S[r.tier+'Max']}).`):`${c.trend?TW[c.trend]+'. ':''}${label}, ${pc}. Take ${r.buy} of ${c.qty}.`;
  $('v-credit').textContent=ok?each(r.credit):'$0.00';
+ {const on=ok&&r.pct!=null;$('v-pct').hidden=!on;if(on){$('v-p').textContent=r.pct+'%';$('v-dn').disabled=r.pct<=0;$('v-up').disabled=r.pct>=100;$('v-sug').textContent=lock!=null?`Suggested ${r.base}%.`:D.adj?`Suggested ${r.base}%, moved with the trade.`:'The suggested value.';$('v-rs').hidden=lock==null}}
  $('v-route').textContent=ok&&r.buy?routeText(r).join(', ').replace(/^./,x=>x.toUpperCase())+'.':'';
  const G=forGame(S,c.game),w=c.src==='shop'?'Shop':'Min',z=[['niche','Niche','under '+G['slow'+w]],['slow','Slow',G['slow'+w]+'+'],['steady','Steady',G['steady'+w]+'+'],['fast','Fast',G['fast'+w]+'+']];
  {const o=$('v-how').querySelector('details')?.open;$('v-how').innerHTML=ok?howBox(explain(c,r)):'';if(o&&ok)$('v-how').firstChild.open=true}
@@ -205,25 +216,30 @@ function verdict(){
  return{c,r,ok}}
 const day=t=>{const d=new Date(t);return isNaN(d)?'':d.toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'})};
 const sum=(L,f)=>L.reduce((a,l)=>a+f(l),0);
-const totals=()=>({credit:Math.round(sum(D.lines,l=>l.credit*l.buy)*100)/100,back:sum(D.lines,l=>l.back)});
+const free=()=>D.lines.filter(l=>l.pct!=null&&l.lock==null);
+const totals=()=>({sug:Math.round(sum(D.lines,l=>(l.sug??l.credit)*l.buy)*100)/100,credit:Math.round(sum(D.lines,l=>l.credit*l.buy)*100)/100,back:sum(D.lines,l=>l.back)});
 const method=()=>document.querySelector('[name=method]:checked')?.value||'credit',age=()=>document.querySelector('[name=age]:checked')?.value||'';
 const unask=()=>{for(const e of document.getElementsByName('age'))e.checked=false;$('idc').checked=false;$('paid').value=$('cust').value='';$('m-credit').checked=true};
 
 function ticket(){
  const L=D.lines,has=L.length>0,t=totals();$('empty').hidden=has;$('pay').hidden=!has;$('wipe').hidden=!has;
- $('lines').innerHTML=L.map((l,i)=>`<li><div><b>${esc(l.name)}</b> ${esc(l.set)}<div class="mute">${esc(l.game)}, ${esc(CN[l.cond])}, ${l.buy} of ${l.qty}</div></div><div class="p">${usd(l.credit*l.buy)}</div><div class="act"><span class="rt">${l.store?`<i>Store ${l.store}</i>`:''}${l.online?`<i class="i-online">TCGplayer ${l.online}</i>`:''}${l.bulk?`<i>Bulk ${l.bulk}</i>`:''}${l.pass?`<i class="i-pass">Pass ${l.pass}</i>`:''}</span><span><button type="button" class="txt" data-e="${i}" aria-label="Edit ${esc(l.name)}">Edit</button><button type="button" class="txt" data-x="${i}" aria-label="Remove ${esc(l.name)}">Remove</button></span></div></li>`).join('');
- $('s-credit').textContent=usd(t.credit);
+ $('lines').innerHTML=L.map((l,i)=>`<li><div><b>${esc(l.name)}</b> ${esc(l.set)}<div class="mute">${esc(l.game)}, ${esc(CN[l.cond])}, ${l.buy} of ${l.qty}</div></div><div class="p">${usd(l.credit*l.buy)}</div><div class="act"><span class="rt">${l.store?`<i>Store ${l.store}</i>`:''}${l.online?`<i class="i-online">TCGplayer ${l.online}</i>`:''}${l.bulk?`<i>Bulk ${l.bulk}</i>`:''}${l.pass?`<i class="i-pass">Pass ${l.pass}</i>`:''}</span><span><button type="button" class="txt" data-e="${i}" aria-label="Edit ${esc(l.name)}">Edit</button><button type="button" class="txt" data-x="${i}" aria-label="Remove ${esc(l.name)}">Remove</button></span></div>${l.pct==null?'':`<div class="pc"><span class="st"><button type="button" id="pd-${i}" data-p="${i}" data-d="-5" ${l.pct<=0?'disabled':''} aria-label="Lower ${esc(l.name)} by 5% and lock it">−</button><b>${l.pct}%</b><button type="button" id="pu-${i}" data-p="${i}" data-d="5" ${l.pct>=100?'disabled':''} aria-label="Raise ${esc(l.name)} by 5% and lock it">+</button></span><button type="button" class="lk" id="lk-${i}" data-l="${i}" aria-pressed="${l.lock!=null}" aria-label="Lock ${esc(l.name)} at ${l.pct}%">${l.lock!=null?'Locked':'Lock'}</button>${l.pct!==l.base?`<span class="mute">Suggested ${l.base}%</span>`:''}</div>`}</li>`).join('');
+ {const f=free(),n=sum(f,l=>l.buy),w=sum(f,l=>l.v*l.buy),lk=L.some(l=>l.lock!=null),avg=w?sum(f,l=>l.v*l.buy*l.pct)/w:0,mix=new Set(f.map(l=>l.pct)).size>1;
+ $('adj').hidden=!L.some(l=>l.pct!=null);$('g-lab').textContent=!f.length?'Every card is locked':lk?n===1?"The other card":`The other ${n} cards`:'Whole trade';
+ $('g-p').textContent=f.length?Math.round(avg)+'%':'–';$('g-dn').disabled=!f.some(l=>l.pct>0);$('g-up').disabled=!f.some(l=>l.pct<100);
+ $('g-note').textContent=!f.length?'Unlock a card to move it with the trade.':`${mix?'Average. ':''}${D.adj?`${Math.abs(D.adj)} points ${D.adj>0?'above':'below'} suggested.`:'The suggested value.'}`;$('g-rs').hidden=!D.adj||!f.length}
+ $('s-credit').textContent=usd(t.credit);$('s-lab').textContent=t.credit===t.sug?'suggested offer':`offer at your percentages. Suggested was ${usd(t.sug)}`;
  const pd=$('paid').value===''?t.credit:N($('paid').value);
  $('paid').placeholder=t.credit.toFixed(2);
  $('s-back').textContent=`If it all sells at market, GGKC brings in about ${usd(t.back)} after TCGplayer costs, or ${usd(t.back-pd)} more than you give. Bulk is counted at what you give for it.`;
  const can=state==='ok'&&!D.demo&&!saving&&sum(L,l=>l.buy)>0;$('save').disabled=!can;
  $('custlab').textContent=method()==='product'?"Customer's name (optional)":"Customer's GGKC account name";$('savemsg').textContent=!has||saving||can?'':D.demo?'Example cards. Clear the trade to start a real one.':state==='wait'?'Connecting to the trade log…':state!=='ok'?'The trade log is not available here.':'Every card is a pass, so there is nothing to save.'}
 
-function keep(){for(const k of F.concat(P))D.form[k]=$(k).value;D.form.game=form().game;D.form.src=src;D.form.pid=picked?.pid||0;D.form.asof=picked?.asof||'';D.form.tpct=picked?.tpct??null;D.form.tpct90=picked?.tpct90??null;D.form.was30=picked?.was30??null;D.form.act=picked?.act||null;D.form.method=method();D.form.age=age();D.form.idc=$('idc').checked;D.form.force=$('force').checked;D.editing=editing;try{localStorage.setItem('ggkc-draft',JSON.stringify({...D,rules:null}))}catch{}}
-function put(f){for(const k of F.concat(P))if(f[k]!=null)$(k).value=k==='sold'&&f.noSold?'':f[k];if(f.method&&f.method!=='product')f={...f,method:'credit'};if(f.idc!=null)$('idc').checked=f.idc;for(const n of['game','method','age'])if(f[n])for(const e of document.getElementsByName(n))e.checked=e.value===f[n];$('force').checked=!!f.force;picked=f.pid?{pid:f.pid,asof:f.asof,tpct:f.tpct??null,tpct90:f.tpct90??null,was30:f.was30??null,act:f.act||null}:null;src=f.src||'tcg'}
+function keep(){for(const k of F.concat(P))D.form[k]=$(k).value;D.form.game=form().game;D.form.src=src;D.form.pid=picked?.pid||0;D.form.asof=picked?.asof||'';D.form.tpct=picked?.tpct??null;D.form.tpct90=picked?.tpct90??null;D.form.was30=picked?.was30??null;D.form.act=picked?.act||null;D.form.method=method();D.form.age=age();D.form.idc=$('idc').checked;D.form.force=$('force').checked;D.form.lock=lock;D.editing=editing;try{localStorage.setItem('ggkc-draft',JSON.stringify({...D,rules:null}))}catch{}}
+function put(f){for(const k of F.concat(P))if(f[k]!=null)$(k).value=k==='sold'&&f.noSold?'':f[k];if(f.method&&f.method!=='product')f={...f,method:'credit'};if(f.idc!=null)$('idc').checked=f.idc;for(const n of['game','method','age'])if(f[n])for(const e of document.getElementsByName(n))e.checked=e.value===f[n];$('force').checked=!!f.force;lock=f.lock??null;picked=f.pid?{pid:f.pid,asof:f.asof,tpct:f.tpct??null,tpct90:f.tpct90??null,was30:f.was30??null,act:f.act||null}:null;src=f.src||'tcg'}
 const refresh=()=>{verdict();ticket();keep()};
 let toastT;function say(t,undo){$('notetext').textContent=t+' ';if(undo){const b=document.createElement('button');b.className='txt';b.type='button';b.textContent='Undo';b.onclick=()=>{undo();$('note').hidden=true;refresh()};$('notetext').append(b)}$('note').hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>$('note').hidden=true,9000)}
-function blank(){for(const k of['name','set','market','sold'])$(k).value='';$('cond').value='nm';$('trend').value='';$('qty').value=1;$('have').value=0;$('force').checked=false;editing=null;picked=null;src='tcg';$('hits').innerHTML='';$('add').textContent='Add to trade'}
+function blank(){for(const k of['name','set','market','sold'])$(k).value='';$('cond').value='nm';$('trend').value='';$('qty').value=1;$('have').value=0;$('force').checked=false;editing=null;picked=null;lock=null;src='tcg';$('hits').innerHTML='';$('add').textContent='Add to trade'}
 const cap=t=>t.charAt(0).toUpperCase()+t.slice(1),TN={fast:'Fast',steady:'Steady',slow:'Slow',niche:'Niche'};
 const moved=a=>`${a.m} of the last ${a.n} days`;
 const pctDays=c=>Math.round(c.act.m/c.act.n*100);
@@ -239,30 +255,37 @@ function explain(c,r,S0=S){const S=forGame(S0,c.game);if(r.why==='noprice')retur
  else if(c.noSold)A.push('Sales: not known. There is not enough price history yet.');
  else{const t=r.temp||r.tier;A.push(`Sales: ${paceText(r.pace,c.src)}${c.src==='shop'?', from the store sales report':c.sold90!=null?`, from ${c.sold90} sold in 3 months`:''}. `+(t==='niche'?`Under the Slow cutoff of ${S['slow'+w]}${w==='Min'?' for '+c.game:''}, so it hardly sells.`:`That is ${TN[t]}, which starts at ${S[t+w]}${w==='Min'?' for '+c.game:''}.`)+(c.act?` The price changed on ${moved(c.act)}.`:''))}
  if(r.temp&&r.temp!==r.tier)A.push(`Adjusted: the falling price drops it from ${TN[r.temp]} to ${r.tier==='niche'?'a pass':TN[r.tier]}.`);
- if(r.buy){const k=r.tier==='niche'?'slow':r.tier;A.push(`Result: take ${r.buy}${r.pass?` of ${c.qty}, because the limit is ${S[k+'Max']} held`:''}. ${TN[k]} cards get ${S[k+'Credit']}% of value in credit, ${usd(r.credit)} each.${c.force?' Staff chose to take it anyway.':''}`)}
+ if(r.buy){const k=r.tier==='niche'?'slow':r.tier;A.push(`Result: take ${r.buy}${r.pass?` of ${c.qty}, because the limit is ${S[k+'Max']} held`:''}. ${r.pct===r.base?`${TN[k]} cards get ${r.base}% of value in credit`:`${TN[k]} cards start at ${r.base}%. ${c.lock!=null?'Staff set this one to':'The whole trade was moved, so this one gets'} ${r.pct}%`}, ${usd(r.credit)} each.${c.force?' Staff chose to take it anyway.':''}`)}
  else A.push('Result: pass. '+(r.why==='crash'?'Falling fast is only worth it for a Fast seller.':r.why==='full'?'We already hold enough copies.':r.why==='fall'?'It is not selling fast enough to risk the drop.':c.trend==='up'?'A rising price does not rescue a card that hardly sells.':'It would sit in the case.'));
  return A}
 const howBox=(A,x='')=>`<details class="how"><summary>How this was decided</summary><ul>${A.map(t=>{const i=t.indexOf(':');return`<li><b>${esc(t.slice(0,i+1))}</b>${esc(t.slice(i+1))}</li>`}).join('')}</ul>${x}</details>`;
-const line=c=>{const r=calc(c,S);return{...c,...r,how:explain(c,r)}};
+const line=c=>{const r=calc(c,S,D.adj);return{...c,...r,how:explain(c,r)}};
 
-$('card').addEventListener('input',e=>{if(e.target.id!=='force'&&['name','sold','market'].includes(e.target.id))$('force').checked=false;if(e.target.id==='name'||e.target.id==='set')picked=null;if(e.target.id==='trend'&&picked)picked.tpct=picked.tpct90=picked.was30=null;if(['name','set','sold','days'].includes(e.target.id))src='tcg';if(e.target.name==='game'){picked=null;loadGame()}if(['name','set'].includes(e.target.id)||e.target.name==='game')hits();verdict();keep()});
+$('card').addEventListener('input',e=>{if(e.target.id!=='force'&&['name','sold','market'].includes(e.target.id))$('force').checked=false;if(e.target.id==='name'||e.target.id==='set')picked=lock=null;if(e.target.id==='trend'&&picked)picked.tpct=picked.tpct90=picked.was30=null;if(['name','set','sold','days'].includes(e.target.id))src='tcg';if(e.target.name==='game'){picked=lock=null;loadGame()}if(['name','set'].includes(e.target.id)||e.target.name==='game')hits();verdict();keep()});
 $('card').addEventListener('submit',e=>{e.preventDefault();const{c,ok}=verdict();if(!ok||!c.name)return;
- if(D.demo){D.lines=[];D.demo=false}
+ if(D.demo){D.lines=[];D.demo=false;D.adj=0}
  const l=line(c);if(!c.noSold&&c.src!=='shop')remember(c,c.sold*30/c.days);if(editing!=null&&D.lines[editing])D.lines[editing]=l;else D.lines.push(l);blank();refresh();$('name').focus()});
 $('clear').onclick=()=>{blank();refresh()};
-$('lines').onclick=e=>{const b=e.target.closest('button');if(!b)return;
- if(b.dataset.x){const i=+b.dataset.x,l=D.lines.splice(i,1)[0];if(editing!=null)blank();say(`Removed ${l.name}.`,()=>D.lines.splice(i,0,l));refresh()}
+$('v-pct').onclick=e=>{const b=e.target.closest('button');if(!b)return;const r=verdict().r;if(b.id==='v-rs'){lock=null;$('v-up').focus()}else{const n=clampP(r.pct+ +b.dataset.d);lock=n===clampP(r.base+D.adj)?null:n}verdict();keep()};
+// A percentage change takes over from a total typed in by hand.
+const moved5=(id,was)=>{if($('paid').value!==''&&totals().credit!==was){$('paid').value='';say('The agreed value was cleared, so the percentages set the total again.')}refresh();const e=$(id);if(e&&!e.disabled&&!e.hidden)e.focus()};
+const relock=(i,v)=>{D.lines[i]=line({...D.lines[i],lock:v});if(editing===i)lock=v};
+$('adj').onclick=e=>{const b=e.target.closest('button');if(!b)return;const was=totals().credit;D.adj=b.id==='g-rs'?0:Math.max(-100,Math.min(100,D.adj+ +b.dataset.d));D.lines=D.lines.map(line);moved5(b.id==='g-rs'?'g-up':b.id,was)};
+$('lines').onclick=e=>{const b=e.target.closest('button');if(!b)return;const was=totals().credit;
+ if(b.dataset.p){const i=+b.dataset.p;relock(i,clampP(D.lines[i].pct+ +b.dataset.d));moved5(b.id,was);return}
+ if(b.dataset.l){const i=+b.dataset.l,l=D.lines[i];relock(i,l.lock==null?l.pct:null);moved5(b.id,was);return}
+ if(b.dataset.x){const i=+b.dataset.x,l=D.lines.splice(i,1)[0],a=D.adj;if(!D.lines.length)D.adj=0;if(editing!=null)blank();say(`Removed ${l.name}.`,()=>{D.lines.splice(i,0,l);if(D.lines.length===1)D.adj=a;D.lines=D.lines.map(line)});refresh()}
  else{setMode('card');editing=+b.dataset.e;put(D.lines[editing]);$('add').textContent='Update card';refresh();$('name').focus();$('card').scrollIntoView({block:'start'})}};
-$('wipe').onclick=()=>{const L=D.lines,d=D.demo;D.lines=[];D.demo=false;blank();unask();if(!d)say('Trade cleared.',()=>{D.lines=L});refresh()};
-$('demo').onclick=()=>{D.demo=true;D.lines=[{game:'Magic',name:'Example fast staple',set:'',market:12,sold:140,days:30,cond:'nm',qty:6,have:1},{game:'Pokémon',name:'Example steady holo',set:'',market:8,sold:30,days:30,cond:'lp',qty:2,have:0},{game:'One Piece',name:'Example niche leader',set:'',market:25,sold:2,days:30,cond:'nm',qty:1,have:0}].map(line);refresh()};
+$('wipe').onclick=()=>{const L=D.lines,d=D.demo,a=D.adj;D.lines=[];D.demo=false;D.adj=0;blank();unask();if(!d)say('Trade cleared.',()=>{D.lines=L;D.adj=a});refresh()};
+$('demo').onclick=()=>{D.demo=true;D.adj=0;D.lines=[{game:'Magic',name:'Example fast staple',set:'',market:12,sold:140,days:30,cond:'nm',qty:6,have:1},{game:'Pokémon',name:'Example steady holo',set:'',market:8,sold:30,days:30,cond:'lp',qty:2,have:0},{game:'One Piece',name:'Example niche leader',set:'',market:25,sold:2,days:30,cond:'nm',qty:1,have:0}].map(line);refresh()};
 $('pay').addEventListener('input',()=>{ticket();keep()});
 $('save').onclick=async()=>{const t=totals(),m=method(),lines=D.lines.filter(l=>l.buy>0).map(l=>({...l}));if(!db||!lines.length||saving)return;
  if(m==='credit'&&!$('cust').value.trim()){$('savemsg').textContent='Add the account name so the credit has somewhere to go.';$('cust').focus();return}
  if(!age()){$('savemsg').textContent='Choose the customer\'s age. Under 18 needs a parent or guardian here.';$('a-adult').focus();return}
  saving=true;ticket();$('savemsg').textContent='Saving…';
  const id=Date.now().toString(36)+Math.random().toString(36).slice(2,7);
- try{await db.doc('buys/'+id).set({at:Date.now(),staff:$('staff').value.trim(),cust:$('cust').value.trim(),method:m,age:age(),idChecked:$('idc').checked,offerCredit:t.credit,paid:$('paid').value===''?t.credit:N($('paid').value),lines,listed:{}});
-  D.lines=[];unask();blank();saving=false;say('Trade saved to the log.');refresh()}
+ try{await db.doc('buys/'+id).set({at:Date.now(),staff:$('staff').value.trim(),cust:$('cust').value.trim(),method:m,age:age(),idChecked:$('idc').checked,offerCredit:t.sug,paid:$('paid').value===''?t.credit:N($('paid').value),lines,listed:{}});
+  D.lines=[];D.adj=0;unask();blank();saving=false;say('Trade saved to the log.');refresh()}
  catch(e){saving=false;ticket();$('savemsg').textContent='That did not save. Your cards are still here, so try again. You may need edit access.'}};
 
 const owed=b=>(b.lines||[]).filter((l,i)=>l.online>0&&!b.listed?.[i]).length;
@@ -272,7 +295,7 @@ function log(){
  if(state!=='ok'){$('log').innerHTML=`<p>${state==='wait'?'Loading the trade log…':'The trade log could not be opened here. Sign in to Claude with an account that has access, then reload.'}</p>`;return}
  const q=$('find').value.trim().toLowerCase(),L=buys.filter(b=>(!$('need').checked||owed(b))&&(!q||[b.cust,b.staff,...(b.lines||[]).map(l=>l.name+' '+l.set)].join(' ').toLowerCase().includes(q)));
  const open=new Set([...$('log').querySelectorAll('details[open]')].map(d=>d.dataset.id)),foc=document.activeElement?.id;
- $('log').innerHTML=L.map(b=>{const n=sum(b.lines||[],l=>N(l.buy)),o=owed(b);return`<details data-id="${esc(b.id)}" ${open.has(b.id)||$('need').checked?'open':''}><summary><span>${esc(day(b.at))}</span><span>${n} card${n===1?'':'s'}${b.cust?', '+esc(b.cust):''}${b.staff?' <span class="mute">by '+esc(b.staff)+'</span>':''}${o?' <span class="rt i-online">'+o+' to list</span>':''}</span><b>${usd(b.paid)} ${b.method==='product'?'in product':'credit'}</b></summary><p class="mute" style="padding-bottom:8px">Suggested ${usd(b.offerCredit)}. ${b.age==='guardian'?'Under 18, guardian present':'18 or older'}.${b.idChecked?' Photo ID checked.':''}</p><ul>${(b.lines||[]).map((l,i)=>`<li><span><b>${N(l.buy)} × ${esc(l.name)}</b> ${esc(l.set)} <span class="mute">${esc(l.game)}, ${esc(CN[l.cond])}, market ${usd(l.market)}, ${l.est?'sales estimated from price history':l.noSold?'sales not checked':esc(paceText(N(l.pace),l.src))}${l.trend?', '+esc(trendText(l).toLowerCase()):''}</span>${Array.isArray(l.how)?howBox(l.how):''}</span><span class="row">${l.store?`<span class="rt">Store ${N(l.store)}</span>`:''}${l.bulk?`<span class="rt">Bulk ${N(l.bulk)}</span>`:''}${l.online?`<label><input type="checkbox" id="L-${esc(b.id)}-${i}" data-b="${esc(b.id)}" data-i="${i}" ${b.listed?.[i]?'checked':''}> Listed ${N(l.online)} on TCGplayer</label>`:''}</span></li>`).join('')}</ul><button type="button" class="txt" data-del="${esc(b.id)}">Delete this trade</button></details>`}).join('')||`<p>${buys.length?'No trades match.':'No trades yet. Saved trades show up here for everyone with access.'}</p>`;
+ $('log').innerHTML=L.map(b=>{const n=sum(b.lines||[],l=>N(l.buy)),o=owed(b);return`<details data-id="${esc(b.id)}" ${open.has(b.id)||$('need').checked?'open':''}><summary><span>${esc(day(b.at))}</span><span>${n} card${n===1?'':'s'}${b.cust?', '+esc(b.cust):''}${b.staff?' <span class="mute">by '+esc(b.staff)+'</span>':''}${o?' <span class="rt i-online">'+o+' to list</span>':''}</span><b>${usd(b.paid)} ${b.method==='product'?'in product':'credit'}</b></summary><p class="mute" style="padding-bottom:8px">Suggested ${usd(b.offerCredit)}. ${b.age==='guardian'?'Under 18, guardian present':'18 or older'}.${b.idChecked?' Photo ID checked.':''}</p><ul>${(b.lines||[]).map((l,i)=>`<li><span><b>${N(l.buy)} × ${esc(l.name)}</b> ${esc(l.set)} <span class="mute">${esc(l.game)}, ${esc(CN[l.cond])}, market ${usd(l.market)}${l.pct!=null?`, ${N(l.pct)}% given${l.pct!==l.base?` (suggested ${N(l.base)}%)`:''}`:''}, ${l.est?'sales estimated from price history':l.noSold?'sales not checked':esc(paceText(N(l.pace),l.src))}${l.trend?', '+esc(trendText(l).toLowerCase()):''}</span>${Array.isArray(l.how)?howBox(l.how):''}</span><span class="row">${l.store?`<span class="rt">Store ${N(l.store)}</span>`:''}${l.bulk?`<span class="rt">Bulk ${N(l.bulk)}</span>`:''}${l.online?`<label><input type="checkbox" id="L-${esc(b.id)}-${i}" data-b="${esc(b.id)}" data-i="${i}" ${b.listed?.[i]?'checked':''}> Listed ${N(l.online)} on TCGplayer</label>`:''}</span></li>`).join('')}</ul><button type="button" class="txt" data-del="${esc(b.id)}">Delete this trade</button></details>`}).join('')||`<p>${buys.length?'No trades match.':'No trades yet. Saved trades show up here for everyone with access.'}</p>`;
  if(foc?.startsWith('L-'))$(foc)?.focus();
  $('known').innerHTML=[...new Set(buys.flatMap(b=>(b.lines||[]).map(l=>l.name)))].slice(0,500).map(n=>`<option value="${esc(n)}">`).join('')}
 $('find').oninput=$('need').onchange=log;
@@ -306,7 +329,7 @@ function show(){const h=location.hash.slice(1),v=['log','rules'].includes(h)?h:'
 for(const k of['buy','log','rules'])$('t-'+k).onclick=()=>{location.hash=k;show()};addEventListener('hashchange',show);
 
 function start(d){let f=d?.lines?d:null;if(!f)try{f=JSON.parse(localStorage.getItem('ggkc-draft'))}catch{}
- if(f?.lines){D={...D,...f};put(D.form||{});if(D.editing!=null&&D.lines[D.editing]){editing=D.editing;$('add').textContent='Update card'}}
+ if(f?.lines){D={...D,...f};D.lines=D.lines.map(line);put(D.form||{});if(D.editing!=null&&D.lines[D.editing]){editing=D.editing;$('add').textContent='Update card'}}
  fill({...S,...D.rules});setMode(D.mode||'stack');show();refresh();loadGame();drawStack()}
 // Price lookup. Rows are [productId,name,set,number,printing,market or null].
 const gameNow=()=>document.querySelector('[name=game]:checked').value;
@@ -324,7 +347,7 @@ let shown=[];
 function hits(){shown=find();$('hits').innerHTML=shown.map((r,i)=>`<li><button type="button" data-h="${i}"><b>${esc(r[1])}</b><b>${r[5]==null?'No price':usd(r[5])}</b><span class="mute">${esc([r[2],r[3]&&'#'+r[3],r[4]].filter(Boolean).join(', '))}</span></button></li>`).join('')}
 $('hits').onclick=e=>{const b=e.target.closest('[data-h]');if(!b)return;const r=shown[b.dataset.h];
  $('name').value=r[1];$('set').value=[r[2],r[3]&&'#'+r[3],r[4]].filter(Boolean).join(', ').slice(0,120);$('market').value=r[5]??'';$('sold').value='';$('force').checked=false;
- picked={pid:r[0],asof:r[9]||lists[cur.g]?.asof||'',...facts(r)};$('trend').value=dirOf(picked.tpct);$('hits').innerHTML='';{const c=form(),k=known(c)[0];src='tcg';if(k){$('sold').value=Math.round(k.pace*10)/10;$('days').value=30;src=k.src;if(!$('trend').value&&k.trend)$('trend').value=k.trend}}verdict();keep();$(r[5]==null?'market':$('sold').required?'sold':'qty').focus()};
+ lock=null;picked={pid:r[0],asof:r[9]||lists[cur.g]?.asof||'',...facts(r)};$('trend').value=dirOf(picked.tpct);$('hits').innerHTML='';{const c=form(),k=known(c)[0];src='tcg';if(k){$('sold').value=Math.round(k.pace*10)/10;$('days').value=30;src=k.src;if(!$('trend').value&&k.trend)$('trend').value=k.trend}}verdict();keep();$(r[5]==null?'market':$('sold').required?'sold':'qty').focus()};
 async function loadGame(g=gameNow()){const m=shared?.games?.[g];if(m&&!lists[g]){const l=lists[g]={asof:shared.asof,busy:true};index();
   try{const x=await fetch(m.file);if(!x.ok)throw 0;l.rows=(await x.json()).map(([id,n,s,...z])=>[id,n,m.sets[s],...z])}catch{l.bad=true}l.busy=false;idx.clear();drawStack()}
  if(gameNow()===g){index();hits()}}
@@ -402,7 +425,7 @@ $('sres').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)
  else if(d.add==='more'){more=true;drawStack();$('stext').focus();return}
  else if(d.add==='clear'){D.stack=[];$('smsg').textContent='';say('Stack cleared.',()=>{D.stack=old;drawStack()})}
  else if(d.add){const demo=D.stack.some(x=>x.demo);if(demo&&D.lines.length&&!D.demo){say('Example cards cannot go into a real trade. Clear the stack first.');return}
-  if(!demo&&D.demo)D.lines=[];D.demo=demo;const put=D.stack.filter((x,i)=>J[i].k===d.add).length;D.lines.push(...J.filter(j=>j.k===d.add).map(j=>line(j.c)));D.stack=D.stack.filter((x,i)=>J[i].k!==d.add);say(`Added ${put} line${put===1?'':'s'} to the trade.`)}
+  if(!demo&&D.demo){D.lines=[];D.adj=0}D.demo=demo;const put=D.stack.filter((x,i)=>J[i].k===d.add).length;D.lines.push(...J.filter(j=>j.k===d.add).map(j=>line(j.c)));D.stack=D.stack.filter((x,i)=>J[i].k!==d.add);say(`Added ${put} line${put===1?'':'s'} to the trade.`)}
  drawStack();refresh()});
 function setMode(m){D.mode=m;for(const e of document.getElementsByName('mode'))e.checked=e.value===m;$('stack').hidden=m!=='stack';$('card').hidden=m==='stack'}
 for(const e of document.getElementsByName('mode'))e.onchange=()=>{setMode(e.value);keep()};
@@ -460,8 +483,8 @@ if(window.claude?.hot?.ready)window.claude.hot.ready(start);else start(window.cl
   db.collection('buys').orderBy('at','desc').limit(300).onSnapshot(s=>{clearTimeout(slow);state='ok';buys=s.docs.map(d=>({...d.data(),id:d.id}));log();verdict();ticket()},bad);
  }catch{bad()}
  try{const dl=await window.claude.use('downloads');if(dl){$('csv').hidden=false;$('csv').onclick=async()=>{const q=v=>{v=String(v??'');if(typeof v==='string'&&/^[=+\-@\t]/.test(v))v="'"+v;return'"'+v.replace(/"/g,'""')+'"'};
-  const rows=[['Date','Staff','Customer','Customer takes','Trade total','Suggested total','Age','ID checked','Game','Card','Set','Condition','Market','Sold per 30 days','Sales from','Price trend','30 day change %','Reasoning','Copies','Suggested credit each','Store','TCGplayer','Bulk','Listed']];
-  for(const b of buys)(b.lines||[]).forEach((l,i)=>rows.push([day(b.at),b.staff,b.cust,b.method,b.paid,b.offerCredit,b.age==='guardian'?'Under 18, guardian present':'18 or older',b.idChecked?'yes':'no',l.game,l.name,l.set,CN[l.cond],l.market,l.noSold?'':Math.round(l.pace*10)/10,l.est?'Estimated from price history':l.noSold?'':l.src==='shop'?'GGKC':'TCGplayer',l.trend?TW[l.trend]:'',l.tpct??'',(l.how||[]).join(' '),l.buy,l.credit,l.store,l.online,l.bulk,l.online?(b.listed?.[i]?'yes':'no'):'']));
+  const rows=[['Date','Staff','Customer','Customer takes','Trade total','Suggested total','Age','ID checked','Game','Card','Set','Condition','Market','Sold per 30 days','Sales from','Price trend','30 day change %','Reasoning','Copies','Credit each','Credit %','Suggested %','Store','TCGplayer','Bulk','Listed']];
+  for(const b of buys)(b.lines||[]).forEach((l,i)=>rows.push([day(b.at),b.staff,b.cust,b.method,b.paid,b.offerCredit,b.age==='guardian'?'Under 18, guardian present':'18 or older',b.idChecked?'yes':'no',l.game,l.name,l.set,CN[l.cond],l.market,l.noSold?'':Math.round(l.pace*10)/10,l.est?'Estimated from price history':l.noSold?'':l.src==='shop'?'GGKC':'TCGplayer',l.trend?TW[l.trend]:'',l.tpct??'',(l.how||[]).join(' '),l.buy,l.credit,l.pct??'',l.base??'',l.store,l.online,l.bulk,l.online?(b.listed?.[i]?'yes':'no'):'']));
   try{await dl.save({filename:'ggkc-trade-log.csv',data:'\ufeff'+rows.map(r=>r.map(q).join(',')).join('\r\n')})}catch{say('The export was not saved.')}}}}catch{}
 })();
 }

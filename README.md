@@ -27,6 +27,8 @@ The current cutoffs match 56 of the 70, but they were chosen with those cards in
 
 The dud cutoff was checked separately on 24 cards the app calls duds, 8 per game. 20 really were duds. The other 4 sell: 3 slowly, and 1 Magic foil at a steady pace. Moving the cutoff lower to rescue those 4 would let more duds in than it saves, so it stays at 20%. Cards sitting just above the line have not been checked.
 
+Staff can move the trade value in 5% steps, on one card or on the whole trade. Changing or locking a card holds its percentage while the rest of the trade moves. The trade log keeps the suggested total next to the agreed one. Bulk stays at its flat rate.
+
 Every cutoff and percentage can be changed on the Rules tab. The numbers in the code are starter values, not store policy. Offers are store credit or product only, never cash.
 
 ## What is in here
