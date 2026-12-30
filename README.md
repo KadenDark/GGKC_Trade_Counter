@@ -17,11 +17,13 @@ Each game has its own cutoffs, because the same number of sales means different 
 
 | Game | Slow from | Steady from | Fast from | Dud at or under | Steady from | Fast from |
 |---|---|---|---|---|---|---|
-| Magic | 5 | 15 | 50 | 20% | 50% | 95% |
-| Pokémon | 10 | 40 | 100 | 20% | 50% | 95% |
-| One Piece | 10 | 20 | 75 | 20% | 60% | 95% |
+| Magic | 5 | 15 | 50 | 20% | 40% | 70% |
+| Pokémon | 10 | 40 | 100 | 20% | 60% | 85% |
+| One Piece | 10 | 20 | 75 | 20% | 60% | 75% |
 
-These came from 20 cards checked on TCGplayer in December 2026: 8 Magic, 7 Pokémon and 5 One Piece. The estimate matched the rating from real sales on 16, was more cautious on 3, and was too generous on 1. The cutoffs were chosen with those same cards in view, so treat them as a starting point. One Piece has the least behind it.
+These come from 70 cards checked on TCGplayer in December 2026. The first cutoffs were set with 20 cards, then tested on 50 new ones (17 Magic, 15 Pokémon, 18 One Piece). They matched the rating from real sales on 23 of the 50, were too cautious on 22 and too generous on 5, so the price change cutoffs were reset using all 70.
+
+The current cutoffs match 56 of the 70, but they were chosen with those cards in view. When each card is left out of the tuning and then rated, 48 of 70 match, 10 are too cautious and 12 are too generous. Expect about 7 in 10 to match, with most misses one step off. None of the 50 new cards was a true dud, so the dud cutoff has very little behind it.
 
 Every cutoff and percentage can be changed on the Rules tab. The numbers in the code are starter values, not store policy. Offers are store credit or product only, never cash.
 
