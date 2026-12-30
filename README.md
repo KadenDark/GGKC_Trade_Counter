@@ -23,7 +23,9 @@ Each game has its own cutoffs, because the same number of sales means different 
 
 These come from 70 cards checked on TCGplayer in December 2026. The first cutoffs were set with 20 cards, then tested on 50 new ones (17 Magic, 15 Pokémon, 18 One Piece). They matched the rating from real sales on 23 of the 50, were too cautious on 22 and too generous on 5, so the price change cutoffs were reset using all 70.
 
-The current cutoffs match 56 of the 70, but they were chosen with those cards in view. When each card is left out of the tuning and then rated, 48 of 70 match, 10 are too cautious and 12 are too generous. Expect about 7 in 10 to match, with most misses one step off. None of the 50 new cards was a true dud, so the dud cutoff has very little behind it.
+The current cutoffs match 56 of the 70, but they were chosen with those cards in view. When each card is left out of the tuning and then rated, 48 of 70 match, 10 are too cautious and 12 are too generous. Expect about 7 in 10 to match, with most misses one step off.
+
+The dud cutoff was checked separately on 24 cards the app calls duds, 8 per game. 20 really were duds. The other 4 sell: 3 slowly, and 1 Magic foil at a steady pace. Moving the cutoff lower to rescue those 4 would let more duds in than it saves, so it stays at 20%. Cards sitting just above the line have not been checked.
 
 Every cutoff and percentage can be changed on the Rules tab. The numbers in the code are starter values, not store policy. Offers are store credit or product only, never cash.
 
