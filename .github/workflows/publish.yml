@@ -2,9 +2,16 @@ name: Publish site with daily prices
 
 on:
   schedule:
-    # 2:17 PM Central. TCGCSV posts new prices at about 20:05 UTC, which is 2:05 PM Central
-    # in winter and 3:05 PM in summer, so the job waits for them below.
+    # TCGCSV posts new prices at about 20:05 UTC: 2:05 PM Central in winter, 3:05 PM in summer.
+    # GitHub can start scheduled jobs hours late, so there are several chances each day.
+    # Once a day's prices are in, the rest skip.
     - cron: "17 14 * * *"
+      timezone: "America/Chicago"
+    - cron: "23 15 * * *"
+      timezone: "America/Chicago"
+    - cron: "37 16 * * *"
+      timezone: "America/Chicago"
+    - cron: "43 18 * * *"
       timezone: "America/Chicago"
   push:
     branches: [main]
@@ -20,9 +27,27 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  publish:
+  check:
     runs-on: ubuntu-latest
-    timeout-minutes: 120
+    outputs:
+      needed: ${{ steps.look.outputs.needed }}
+      want: ${{ steps.look.outputs.want }}
+    steps:
+      - id: look
+        name: See if the newest prices are already in
+        run: |
+          # The newest day TCGCSV should have posted by now, counting from 20:05 UTC
+          want=$(date -u -d '-20 hours -5 minutes' +%F)
+          have=$(curl -sf "https://raw.githubusercontent.com/${{ github.repository }}/data/index.json" | jq -r '.asof / 1000 | floor | todate[:10]' || true)
+          echo "want $want, have ${have:-nothing}"
+          echo "want=$want" >> "$GITHUB_OUTPUT"
+          if [ "${{ github.event_name }}" = schedule ] && [ "$have" = "$want" ]; then echo "needed=no" >> "$GITHUB_OUTPUT"; else echo "needed=yes" >> "$GITHUB_OUTPUT"; fi
+
+  publish:
+    needs: check
+    if: needs.check.outputs.needed == 'yes'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
     environment:
       name: github-pages
       url: ${{ steps.deploy.outputs.page_url }}
@@ -38,15 +63,15 @@ jobs:
           path: build/prices_history
           key: price-history-${{ github.run_id }}
           restore-keys: price-history-
-      - name: Wait for today's TCGCSV prices
+      - name: Wait for the newest TCGCSV prices
         if: github.event_name == 'schedule'
         run: |
-          for i in $(seq 1 25); do
-            code=$(curl -s -o /dev/null -w '%{http_code}' -I -A 'GGKCTradeCounter/1.0.0' "https://tcgcsv.com/archive/tcgplayer/prices-$(date -u +%F).ppmd.7z" || true)
-            if [ "$code" = 200 ]; then echo "Today's prices are ready"; exit 0; fi
+          for i in $(seq 1 10); do
+            code=$(curl -s -o /dev/null -w '%{http_code}' -I -A 'GGKCTradeCounter/1.0.0' "https://tcgcsv.com/archive/tcgplayer/prices-${{ needs.check.outputs.want }}.ppmd.7z" || true)
+            if [ "$code" = 200 ]; then echo "Prices for ${{ needs.check.outputs.want }} are ready"; exit 0; fi
             echo "Not ready yet ($code)"; sleep 180
           done
-          echo "::warning::Today's prices were not up after 75 minutes, so this run uses the newest ones available"
+          echo "::warning::Those prices were not up after 30 minutes, so this run uses the newest ones available"
       # If this fails, nothing is published and the last good version stays up
       - run: python3 -u tools/refresh_prices.py build/prices
       - run: |

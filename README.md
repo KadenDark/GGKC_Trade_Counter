@@ -7,13 +7,13 @@ Covers Magic, Pokémon and One Piece.
 ## How it judges a card
 
 1. **Price trend leads.** The app compares today's market price with the price 30 days ago. A falling card drops one speed. A card that is falling fast only gets through if it is a fast seller.
-2. **Recent solds confirm it.** Units sold are turned into a 30 day pace: Fast, Steady, Slow or Niche. A rising price never rescues a card that hardly sells.
-3. **Price activity fills in when nobody has checked solds.** Market price only moves when cards sell, so the app counts how many recent days the price changed. At 20% of days or less a card is a likely dud. At 50% or more it counts as a Steady seller, never Fast. Anything in between, or worth $20 or more, waits for a real check.
-4. **Bulk is set aside.** Anything under the bulk price skips the sales check.
+2. **Sales are estimated from price history.** Market price only moves when cards sell, so the app counts how many of the last 30 days the price changed. 20% or less is a dud, 20% to 50% is Slow, 50% to 95% is Steady, and 95% or more is Fast. A rising price never rescues a card that hardly sells.
+3. **Real solds are optional.** Staff can type in TCGplayer's Total Sold, or load a store sales report, and that replaces the estimate.
+4. **Bulk is set aside.** Anything under the bulk price skips the sales estimate.
 
 Every card and every stack has a "How this was decided" section that shows the numbers and cutoffs behind the result.
 
-The activity cutoffs were set against 7 cards checked on TCGplayer on December 28, 2026, ranging from 10 to 557 near mint copies sold in 3 months. All 7 lined up, but that is a small sample.
+The cutoffs were set against 11 cards checked on TCGplayer in December 2026, from 10 to 1,363 near mint copies sold in 3 months. Ten got the same rating as their real sales or a more cautious one. One, at 15 sold a month, was rated Steady when Steady means 20.
 
 Every cutoff and percentage can be changed on the Rules tab. The numbers in the code are starter values, not store policy. Offers are store credit or product only, never cash.
 
@@ -29,7 +29,7 @@ The price lists are about 14 MB and change daily, so they are not stored in the 
 
 ## The public proof of concept
 
-A GitHub Actions job starts every day at 2:17 PM Central and waits until that day's TCGCSV prices are up. They post at about 2:05 PM Central in winter and 3:05 PM in summer. It builds fresh prices and publishes them with the app to GitHub Pages. It also saves the price lists to the `data` branch, which holds only the newest copy, so the Claude version can use the same files. TCGCSV limits how many past price files can be downloaded at once, so the job keeps the last month of them in the GitHub Actions cache and only fetches what is missing. It also runs on every push to `main`, and it can be started by hand from the Actions tab.
+A GitHub Actions job starts every day at 2:17 PM Central and waits up to 30 minutes for that day's TCGCSV prices. They post at about 2:05 PM Central in winter and 3:05 PM in summer. GitHub can start scheduled jobs hours late, so there are more starts at 3:23, 4:37 and 6:43 PM, which skip if that day's prices are already in. It builds fresh prices and publishes them with the app to GitHub Pages. It also saves the price lists to the `data` branch, which holds only the newest copy, so the Claude version can use the same files. TCGCSV limits how many past price files can be downloaded at once, so the job keeps the last month of them in the GitHub Actions cache and only fetches what is missing. It also runs on every push to `main`, and it can be started by hand from the Actions tab.
 
 To turn it on, go to Settings, then Pages, and set the source to GitHub Actions.
 
@@ -59,7 +59,7 @@ The live app runs as a Claude artifact, which supplies the shared storage. Anywh
 ## Where the numbers come from
 
 * **Prices and 30 and 90 day trends:** TCGCSV, which republishes TCGplayer prices once a day. There is one price per printing, not per condition.
-* **Units sold:** typed in by staff from TCGplayer, or matched from a Shopify sales by product variant report loaded on the Rules tab.
+* **Units sold:** estimated from price history. Real numbers can be typed in from TCGplayer, or matched from a Shopify sales by product variant report loaded on the Rules tab.
 * **Card lists:** pasted in, or loaded from a Roca or TCGplayer CSV.
 
 The Roca and Shopify imports have only been tested with sample files, not real exports.
