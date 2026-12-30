@@ -125,14 +125,16 @@ textarea{width:100%;font:inherit;font-size:16px;color:inherit;background:#000;bo
 <div id="log"><p>Loading the trade log…</p></div></main>
 
 <style>
-#rules{display:grid;gap:20px}#rules h2{margin-bottom:6px}#rules .g{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:14px;margin-top:12px;align-items:end}
+#rules{display:grid;gap:20px}#rules>div:has(>#rulesmsg[hidden]){display:none}#rules h2{margin-bottom:6px}#rules .g{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:14px;margin-top:12px;align-items:end}
 #rules td,#rules th{text-align:left;padding:6px 12px 6px 0;font-size:16px}#rules th{font-size:14px;vertical-align:bottom}#rules table{border-spacing:0;width:100%;max-width:820px;margin-top:8px}
 @media(max-width:600px){#rules thead{display:none}#rules tbody tr{display:grid;grid-template-columns:1fr 1fr;align-items:end;border-top:1px solid var(--edge);padding:8px 0}#rules tbody th{grid-column:1/-1;font-size:18px}#rules td::before{content:attr(data-l);display:block;font-size:14px;font-weight:600}}
 </style>
 <main id="v-rules" class="w" role="tabpanel" aria-labelledby="t-rules" hidden><form id="rules">
 <div><p id="rulesmsg"><b>These are starter numbers, not GGKC policy.</b> Have the owner set them before the first real trade.</p></div>
 <div><h2>Speed sets the suggested offer</h2><p>Units sold are converted to a 30 day pace. Anything slower than Slow is niche, and the suggestion is a pass. These percentages only set a starting point. Store policy is that there is no set trade-in percentage, and staff can agree on a different value.</p>
-<table><thead><tr><th>Speed</th><th>Sold on TCGplayer per 30 days, at least</th><th>Sold at GGKC per 30 days, at least</th><th>Credit, % of market</th><th>Most copies to hold</th></tr></thead><tbody id="tiers"></tbody></table></div>
+<table><thead><tr><th>Speed</th><th>Sold at GGKC per 30 days, at least</th><th>Credit, % of market</th><th>Most copies to hold</th></tr></thead><tbody id="tiers"></tbody></table></div>
+<div><h2>Each game has its own pace</h2><p>The same number of sales means different things in each game. Magic buyers are spread over far more printings, so 15 copies a month is solid there and slow for Pokémon. Without real solds, the app goes by the share of days the price changed. With real solds, it goes by copies sold on TCGplayer.</p>
+<table><thead><tr><th>Game</th><th>Slow from, sold per 30 days</th><th>Steady from</th><th>Fast from</th><th>Dud at or under, % of days</th><th>Steady from, % of days</th><th>Fast from, % of days</th></tr></thead><tbody id="games"></tbody></table></div>
 <div><h2>Price trend leads, sales confirm it</h2><p>A card whose price is falling drops one speed, so it gets a lower offer or a pass. One that is falling fast only gets through if it is a Fast seller, at the Slow rate. A rising price never rescues a card that hardly sells.</p><div class="g" id="trends"></div></div>
 <div><h2>Sales are estimated from price history</h2><p>Market price only moves when cards sell, so the app counts how many of the last 30 days the price changed and rates the card from that. Nobody has to look anything up. Typing in real solds, or loading the store sales report, replaces the estimate.</p><div class="g" id="acts"></div></div>
 <div><h2>Condition</h2><p>Share of the near mint price each condition is worth. Use 0 to refuse it.</p><div class="g" id="conds"></div></div>
@@ -149,7 +151,7 @@ textarea{width:100%;font:inherit;font-size:16px;color:inherit;background:#000;bo
 {
 const $=i=>document.getElementById(i),esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt()+';'),N=v=>Number.isFinite(+v)?+v:0,usd=n=>(n<0?'-':'')+'$'+Math.abs(N(n)).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
 const cents=n=>Math.floor(n*100+1e-6)/100;
-const BASE={fastMin:60,fastShop:4,fastCredit:75,fastMax:24,steadyMin:20,steadyShop:2,steadyCredit:65,steadyMax:12,slowMin:5,slowShop:1,slowCredit:50,slowMax:4,move:10,crash:25,quiet:20,busy:50,hot:95,confirm:100,nm:100,lp:85,mp:70,hp:50,dmg:0,bulkLine:.5,bulkCredit:7,caseMax:4,onlineMin:3,fee:10.75,pay:2.5,flat:.3,mail:1};
+const BASE={slowMinM:5,steadyMinM:15,fastMinM:50,slowMinP:10,steadyMinP:40,fastMinP:100,slowMinO:10,steadyMinO:20,fastMinO:75,quietM:20,busyM:50,hotM:95,quietP:20,busyP:50,hotP:95,quietO:20,busyO:60,hotO:95,fastShop:4,fastCredit:75,fastMax:24,steadyShop:2,steadyCredit:65,steadyMax:12,slowShop:1,slowCredit:50,slowMax:4,move:10,crash:25,confirm:100,nm:100,lp:85,mp:70,hp:50,dmg:0,bulkLine:.5,bulkCredit:7,caseMax:4,onlineMin:3,fee:10.75,pay:2.5,flat:.3,mail:1};
 const TI=[['fast','Fast'],['steady','Steady'],['slow','Slow']],CN={nm:'Near mint',lp:'Lightly played',mp:'Moderately played',hp:'Heavily played',dmg:'Damaged'};
 let S={...BASE},rulesSet=false,db=null,buys=[],state='wait',editing=null,saving=false;
 let src='tcg',sales=null,checks=new Map();
@@ -157,7 +159,10 @@ let picked=null,shared=null,own=[];const lists={},GID={1:'Magic',3:'Pokémon',68
 let D={form:{},lines:[],stack:[],mode:'stack',rules:null,demo:false};
 const F=['trend','name','set','market','sold','days','cond','qty','have'],P=['paid','staff','cust','stext','sgame','scond'];
 
-function calc(c,S){
+const GK={'Magic':'M','Pokémon':'P','One Piece':'O'},SK=['slowMin','steadyMin','fastMin','quiet','busy','hot'];
+// Each game has its own cutoffs, because the same number of sales means different things in each
+const forGame=(S,g)=>{const o={...S};SK.forEach(k=>o[k]=S[k+(GK[g]||'M')]);return o};
+function calc(c,S0){const S=forGame(S0,c.game);
  const v=c.market*S[c.cond]/100,pace=c.sold*30/c.days,q=c.qty;
  const r={v,pace,tier:'niche',buy:0,pass:q,credit:0,store:0,online:0,bulk:0,back:0,why:''};
  const w=c.src==='shop'?'Shop':'Min';for(const[k]of TI)if(pace>=S[k+w]){r.tier=k;break}
@@ -188,7 +193,7 @@ function verdict(){
  $('v-head').textContent=!ok?'Enter a price and units sold to get an offer.':r.why==='cond'?(c.market?'Pass. We do not take this condition.':'Enter a market price above zero.'):r.why==='bulk'?`Bulk. Worth less than ${usd(S.bulkLine)}, so it gets the bulk rate.`:r.buy===0?(r.why==='niche'?`Pass. ${label}, ${pc}.`:r.why==='fall'?`Pass. ${TW[c.trend]}, and it is not selling fast enough to risk it (${pc}).`:`Pass. We already hold enough copies (limit ${S[r.tier+'Max']}).`):`${c.trend?TW[c.trend]+'. ':''}${label}, ${pc}. Take ${r.buy} of ${c.qty}.`;
  $('v-credit').textContent=ok?each(r.credit):'$0.00';
  $('v-route').textContent=ok&&r.buy?routeText(r).join(', ').replace(/^./,x=>x.toUpperCase())+'.':'';
- const w=c.src==='shop'?'Shop':'Min',z=[['niche','Niche','under '+S['slow'+w]],['slow','Slow',S['slow'+w]+'+'],['steady','Steady',S['steady'+w]+'+'],['fast','Fast',S['fast'+w]+'+']];
+ const G=forGame(S,c.game),w=c.src==='shop'?'Shop':'Min',z=[['niche','Niche','under '+G['slow'+w]],['slow','Slow',G['slow'+w]+'+'],['steady','Steady',G['steady'+w]+'+'],['fast','Fast',G['fast'+w]+'+']];
  {const o=$('v-how').querySelector('details')?.open;$('v-how').innerHTML=ok?howBox(explain(c,r)):'';if(o&&ok)$('v-how').firstChild.open=true}
  $('meter').innerHTML=z.map(([k,n,t])=>`<div class="${ok&&(!c.noSold||c.est)&&(r.temp||r.tier)===k?'on':''}">${n}<br>${esc(t)}</div>`).join('');
  const lim=ok&&['niche','full','fall'].includes(r.why);$('forcebox').hidden=!lim;
@@ -222,17 +227,17 @@ function blank(){for(const k of['name','set','market','sold'])$(k).value='';$('c
 const cap=t=>t.charAt(0).toUpperCase()+t.slice(1),TN={fast:'Fast',steady:'Steady',slow:'Slow',niche:'Niche'};
 const moved=a=>`${a.m} of the last ${a.n} days`;
 const pctDays=c=>Math.round(c.act.m/c.act.n*100);
-function estimate(c){const a=c.act;c.noSold=true;if(!a)return false;const p=a.m/a.n*100;c.est=true;c.src='tcg';c.sold=(p<=S.quiet?0:p<S.busy?S.slowMin:p<S.hot?S.steadyMin:S.fastMin)*c.days/30;return true}
+function estimate(c,S0=S){const S=forGame(S0,c.game);const a=c.act;c.noSold=true;if(!a)return false;const p=a.m/a.n*100;c.est=true;c.src='tcg';c.sold=(p<=S.quiet?0:p<S.busy?S.slowMin:p<S.hot?S.steadyMin:S.fastMin)*c.days/30;return true}
 const salesText=(c,r)=>c.est?`${SW[r.temp||r.tier]}, price changed on ${moved(c.act)}`:c.noSold?'Sales not known':`${SW[r.temp||r.tier]}, ${paceText(r.pace,c.src)}`;
-function explain(c,r){if(r.why==='noprice')return['Value: TCGplayer has no market price for it, which usually means it rarely sells.','Result: pass.'];
+function explain(c,r,S0=S){const S=forGame(S0,c.game);if(r.why==='noprice')return['Value: TCGplayer has no market price for it, which usually means it rarely sells.','Result: pass.'];
  const A=[],v=c.market*S[c.cond]/100,w=c.src==='shop'?'Shop':'Min';
  A.push(c.cond==='nm'?`Value: ${usd(v)} at market, near mint.`:`Value: market is ${usd(c.market)}. ${CN[c.cond]} counts at ${S[c.cond]}%, which makes it ${usd(v)}.`);
  if(v<=0){A.push('Result: the rules set this condition to 0%, so we do not take it.');return A}
  if(v<S.bulkLine){A.push(`Result: under the ${usd(S.bulkLine)} bulk price, so trend and sales are skipped and it gets the bulk rate.`);return A}
  A.push(!c.trend?'Trend: not known, so it was left out.':`Trend: ${TW[c.trend].toLowerCase()}. `+(c.tpct!=null&&c.was30?`It was ${usd(c.was30)} 30 days ago, ${move(c.tpct,30)}. `:'Picked by staff. ')+{up:`Up ${S.move}% or more counts as rising.`,flat:`Less than ${S.move}% either way counts as steady.`,down:`Down ${S.move}% or more counts as falling.`,crash:`Down ${S.crash}% or more counts as falling fast.`}[c.trend]);
- if(c.est){const p=pctDays(c);A.push(`Sales: estimated. The price changed on ${moved(c.act)} (${p}%). `+(c.sold===0?`${S.quiet}% or less means it hardly sells.`:p<S.busy?`Between ${S.quiet}% and ${S.busy}% is rated Slow.`:p<S.hot?`${S.busy}% or more is rated Steady.`:`${S.hot}% or more is rated Fast.`))}
+ if(c.est){const p=pctDays(c);A.push(`Sales: estimated. The price changed on ${moved(c.act)} (${p}%). `+(c.sold===0?`${S.quiet}% or less means it hardly sells.`:p<S.busy?`Between ${S.quiet}% and ${S.busy}% is rated Slow for ${c.game}.`:p<S.hot?`${S.busy}% or more is rated Steady for ${c.game}.`:`${S.hot}% or more is rated Fast for ${c.game}.`))}
  else if(c.noSold)A.push('Sales: not known. There is not enough price history yet.');
- else{const t=r.temp||r.tier;A.push(`Sales: ${paceText(r.pace,c.src)}${c.src==='shop'?', from the store sales report':c.sold90!=null?`, from ${c.sold90} sold in 3 months`:''}. `+(t==='niche'?`Under the Slow cutoff of ${S['slow'+w]}, so it hardly sells.`:`That is ${TN[t]}, which starts at ${S[t+w]}.`)+(c.act?` The price changed on ${moved(c.act)}.`:''))}
+ else{const t=r.temp||r.tier;A.push(`Sales: ${paceText(r.pace,c.src)}${c.src==='shop'?', from the store sales report':c.sold90!=null?`, from ${c.sold90} sold in 3 months`:''}. `+(t==='niche'?`Under the Slow cutoff of ${S['slow'+w]}${w==='Min'?' for '+c.game:''}, so it hardly sells.`:`That is ${TN[t]}, which starts at ${S[t+w]}${w==='Min'?' for '+c.game:''}.`)+(c.act?` The price changed on ${moved(c.act)}.`:''))}
  if(r.temp&&r.temp!==r.tier)A.push(`Adjusted: the falling price drops it from ${TN[r.temp]} to ${r.tier==='niche'?'a pass':TN[r.tier]}.`);
  if(r.buy){const k=r.tier==='niche'?'slow':r.tier;A.push(`Result: take ${r.buy}${r.pass?` of ${c.qty}, because the limit is ${S[k+'Max']} held`:''}. ${TN[k]} cards get ${S[k+'Credit']}% of value in credit, ${usd(r.credit)} each.${c.force?' Staff chose to take it anyway.':''}`)}
  else A.push('Result: pass. '+(r.why==='crash'?'Falling fast is only worth it for a Fast seller.':r.why==='full'?'We already hold enough copies.':r.why==='fall'?'It is not selling fast enough to risk the drop.':c.trend==='up'?'A rising price does not rescue a card that hardly sells.':'It would sit in the case.'));
@@ -278,10 +283,11 @@ $('log').addEventListener('click',async e=>{const x=e.target.closest('[data-del]
  const b=buys.find(b=>b.id===x.dataset.del);try{await db.doc('buys/'+b.id).delete();const{id,...d}=b;say('Trade deleted.',()=>db.doc('buys/'+id).set(JSON.parse(JSON.stringify(d))).catch(()=>say('Undo did not save.')))}catch{say('That did not delete. Try again.')}});
 
 const inp=(k,l,s=1)=>`<div><label for="r-${k}">${l}</label><input id="r-${k}" data-k="${k}" type="number" inputmode="decimal" min="0" step="${s}" required></div>`,cell=(k,l,m)=>`<td data-l="${l}"><input id="r-${k}" data-k="${k}" aria-label="${l}" type="number" inputmode="decimal" min="0" ${m?'max="100"':''} step="1" required></td>`;
-$('tiers').innerHTML=TI.map(([k,n])=>`<tr><th scope="row">${n}</th>${cell(k+'Min','TCGplayer, sold per 30 days')}${cell(k+'Shop','GGKC, sold per 30 days')}${cell(k+'Credit','Credit, % of market',1)}${cell(k+'Max','Most copies to hold')}</tr>`).join('');
+$('games').innerHTML=Object.entries(GK).map(([g,x])=>`<tr><th scope="row">${g}</th>${[['slowMin','Slow from, sold per 30 days'],['steadyMin','Steady from, sold per 30 days'],['fastMin','Fast from, sold per 30 days'],['quiet','Dud at or under, % of days',1],['busy','Steady from, % of days',1],['hot','Fast from, % of days',1]].map(([k,l,m])=>cell(k+x,l,m).replace('aria-label="','aria-label="'+g+': ')).join('')}</tr>`).join('');
+$('tiers').innerHTML=TI.map(([k,n])=>`<tr><th scope="row">${n}</th>${cell(k+'Shop','GGKC, sold per 30 days')}${cell(k+'Credit','Credit, % of market',1)}${cell(k+'Max','Most copies to hold')}</tr>`).join('');
 $('conds').innerHTML=Object.entries(CN).map(([k,n])=>inp(k,n+' (%)')).join('');
 $('route').innerHTML=inp('bulkLine','Treat as bulk under ($)',.01)+inp('bulkCredit','Bulk credit per 1,000 ($)',.5)+inp('caseMax','Copies to keep in the case')+inp('onlineMin','List online at or above ($)',.01);
-$('acts').innerHTML=inp('quiet','Dud at or under (% of days)')+inp('busy','Steady at or over (% of days)')+inp('hot','Fast at or over (% of days)')+inp('confirm','Suggest a second look from ($)',.01);
+$('acts').innerHTML=inp('confirm','Suggest a second look from ($)',.01);
 $('trends').innerHTML=inp('move','Rising or falling at (% in 30 days)')+inp('crash','Falling fast at (% in 30 days)');
 $('fees').innerHTML=inp('fee','Commission (%)',.01)+inp('pay','Payment fee (%)',.01)+inp('flat','Per order fee ($)',.01)+inp('mail','Postage and supplies ($)',.01);
 const RI=[...document.querySelectorAll('[data-k]')],fill=o=>RI.forEach(e=>e.value=o[e.dataset.k]),readR=()=>Object.fromEntries(RI.map(e=>[e.dataset.k,N(e.value)]));
@@ -289,9 +295,10 @@ const reprice=()=>{D.lines=D.lines.map(line);refresh();drawStack()};
 $('rules').addEventListener('input',()=>{D.rules=readR();$('rmsg').textContent='Not saved yet.'});
 $('reset').onclick=()=>{fill(BASE);D.rules=readR();$('rmsg').textContent='Starter numbers filled in. Save to use them.'};
 $('rules').addEventListener('submit',async e=>{e.preventDefault();const r=readR();
- if(!(r.fastMin>r.steadyMin&&r.steadyMin>r.slowMin&&r.fastShop>r.steadyShop&&r.steadyShop>r.slowShop)){$('rmsg').textContent='Fast must need more sales than Steady, and Steady more than Slow.';return}
+ const bad=Object.entries(GK).find(([g,x])=>!(r['fastMin'+x]>r['steadyMin'+x]&&r['steadyMin'+x]>r['slowMin'+x]&&r['hot'+x]>r['busy'+x]&&r['busy'+x]>r['quiet'+x]));
+ if(bad){$('rmsg').textContent=bad[0]+': Fast must be higher than Steady, and Steady higher than Slow or Dud.';return}
+ if(!(r.fastShop>r.steadyShop&&r.steadyShop>r.slowShop)){$('rmsg').textContent='Fast must need more sales than Steady, and Steady more than Slow.';return}
  if(!(r.crash>r.move&&r.move>0)){$('rmsg').textContent='Falling fast must be a bigger drop than falling.';return}
- if(!(r.hot>r.busy&&r.busy>r.quiet)){$('rmsg').textContent='Fast must be a higher share of days than Steady, and Steady higher than Dud.';return}
  if(state!=='ok'){$('rmsg').textContent='Rules cannot be saved here right now.';return}
  $('rmsg').textContent='Saving…';try{await db.doc('config/main').set(r);D.rules=null;$('rmsg').textContent='Saved for everyone.'}catch{$('rmsg').textContent='That did not save. You may need edit access.'}});
 
@@ -300,7 +307,7 @@ for(const k of['buy','log','rules'])$('t-'+k).onclick=()=>{location.hash=k;show(
 
 function start(d){let f=d?.lines?d:null;if(!f)try{f=JSON.parse(localStorage.getItem('ggkc-draft'))}catch{}
  if(f?.lines){D={...D,...f};put(D.form||{});if(D.editing!=null&&D.lines[D.editing]){editing=D.editing;$('add').textContent='Update card'}}
- fill(D.rules||S);setMode(D.mode||'stack');show();refresh();loadGame();drawStack()}
+ fill({...S,...D.rules});setMode(D.mode||'stack');show();refresh();loadGame();drawStack()}
 // Price lookup. Rows are [productId,name,set,number,printing,market or null].
 const gameNow=()=>document.querySelector('[name=game]:checked').value;
 const rowsFor=g=>lists[g]?.rows||own.filter(o=>o.game===g).flatMap(o=>o.rows.map(r=>[...r.slice(0,6),null,null,null,o.asof]));
@@ -415,7 +422,7 @@ $('sfile').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const[h
   for(const b of B){const v=k=>c[k]<0?'':(b[c[k]]||'').trim();if(!v('n'))continue;const g=c.g<0?$('sgame').value:gameOf(v('g'));if(!g){skip++;continue}const ct=v('c'),pr=v('p')||(ct.match(/(reverse holofoil|holofoil|foil)/i)?.[1]||'');
    R.push({game:g,cond:condOf(ct)||$('scond').value,qty:Math.max(1,Math.floor(Q.map(i=>num(b[i])).find(n=>n>0)||1)),name:v('n').slice(0,120),set:v('s'),num:v('u'),print:/^(false|no|0|normal)$/i.test(pr)?'':/^(true|yes|1)$/i.test(pr)?'Foil':pr,market:num(v('m'))})}
   if(!R.length)throw'No Magic, Pokémon or One Piece cards were found in that file.';$('smsg').textContent=`Loaded ${R.length} line${R.length===1?'':'s'}.${skip?` Skipped ${skip} from other games.`:''}`;addStack(R)}catch(x){$('smsg').textContent=typeof x==='string'?x:'That file could not be read.'}e.target.value=''};
-$('sdemo').onclick=()=>{if(D.stack.length&&!D.stack.some(x=>x.demo)){$('smsg').textContent='Clear the stack first to see the example.';return}$('smsg').textContent='';D.stack=[['Magic','Example fast staple',4,12,140,12,14],['Pokémon','Example steady holo',2,8,30,-14,9],['One Piece','Example pricey leader',1,25,null,22,10],['Magic','Example active rare',2,6,null,2,8],['Magic','Example middling rare',1,7,null,4,5],['Magic','Example quiet mythic',1,18,null,18,1],['Pokémon','Example hype promo',3,9,25,-38,12],['Magic','Example common',60,.08,null,0,0]].map(([game,name,qty,market,sold,tpct,m])=>({act:{m,n:14},was30:Math.round(market/(1+tpct/100)*100)/100,game,name,qty,market,sold,tpct,cond:'nm',set:'',num:'',print:'',demo:true}));drawStack();keep()};
+$('sdemo').onclick=()=>{if(D.stack.length&&!D.stack.some(x=>x.demo)){$('smsg').textContent='Clear the stack first to see the example.';return}$('smsg').textContent='';D.stack=[['Magic','Example fast staple',4,12,140,12,14],['Pokémon','Example steady holo',2,8,60,-14,9],['One Piece','Example pricey leader',1,25,null,22,10],['Magic','Example active rare',2,6,null,2,8],['Magic','Example middling rare',1,7,null,4,5],['Magic','Example quiet mythic',1,18,null,18,1],['Pokémon','Example hype promo',3,9,25,-38,12],['Magic','Example common',60,.08,null,0,0]].map(([game,name,qty,market,sold,tpct,m])=>({act:{m,n:14},was30:Math.round(market/(1+tpct/100)*100)/100,game,name,qty,market,sold,tpct,cond:'nm',set:'',num:'',print:'',demo:true}));drawStack();keep()};
 $('sgame').onchange=()=>{for(const e of document.getElementsByName('game'))e.checked=e.value===$('sgame').value;loadGame();keep()};$('stext').oninput=$('scond').onchange=keep;
 function salesStat(){$('salesmsg').textContent=sales?`${sales.items.length.toLocaleString('en-US')} products loaded, covering ${sales.days} days, from ${day(sales.asof)}.${Date.now()-sales.asof>FRESH?' That is getting old, so load a new one.':''}`:'No sales report loaded yet.'}
 $('salesfile').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const[h=[],...B]=parseCSV((await f.text()).replace(/^\ufeff/,'')),t=col(h,['product title','product','title','product name']),v=col(h,['variant title','product variant title','variant']),q=col(h,['net quantity','net items sold','net units sold','units sold','items sold','quantity ordered','quantity']);

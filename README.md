@@ -7,13 +7,21 @@ Covers Magic, Pokémon and One Piece.
 ## How it judges a card
 
 1. **Price trend leads.** The app compares today's market price with the price 30 days ago. A falling card drops one speed. A card that is falling fast only gets through if it is a fast seller.
-2. **Sales are estimated from price history.** Market price only moves when cards sell, so the app counts how many of the last 30 days the price changed. 20% or less is a dud, 20% to 50% is Slow, 50% to 95% is Steady, and 95% or more is Fast. A rising price never rescues a card that hardly sells.
+2. **Sales are estimated from price history.** Market price only moves when cards sell, so the app counts how many of the last 30 days the price changed. The cutoffs are set per game, below. A rising price never rescues a card that hardly sells.
 3. **Real solds are optional.** Staff can type in TCGplayer's Total Sold, or load a store sales report, and that replaces the estimate.
 4. **Bulk is set aside.** Anything under the bulk price skips the sales estimate.
 
 Every card and every stack has a "How this was decided" section that shows the numbers and cutoffs behind the result.
 
-The cutoffs were set against 11 cards checked on TCGplayer in December 2026, from 10 to 1,363 near mint copies sold in 3 months. Ten got the same rating as their real sales or a more cautious one. One, at 15 sold a month, was rated Steady when Steady means 20.
+Each game has its own cutoffs, because the same number of sales means different things in each. The first three columns are near mint copies sold on TCGplayer per 30 days. The last three are the share of days the price changed.
+
+| Game | Slow from | Steady from | Fast from | Dud at or under | Steady from | Fast from |
+|---|---|---|---|---|---|---|
+| Magic | 5 | 15 | 50 | 20% | 50% | 95% |
+| Pokémon | 10 | 40 | 100 | 20% | 50% | 95% |
+| One Piece | 10 | 20 | 75 | 20% | 60% | 95% |
+
+These came from 20 cards checked on TCGplayer in December 2026: 8 Magic, 7 Pokémon and 5 One Piece. The estimate matched the rating from real sales on 16, was more cautious on 3, and was too generous on 1. The cutoffs were chosen with those same cards in view, so treat them as a starting point. One Piece has the least behind it.
 
 Every cutoff and percentage can be changed on the Rules tab. The numbers in the code are starter values, not store policy. Offers are store credit or product only, never cash.
 
