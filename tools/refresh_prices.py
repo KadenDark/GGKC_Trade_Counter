@@ -1,7 +1,8 @@
 """Build the GGKC trade counter price lists from TCGCSV. Usage: python3 tools/refresh_prices.py OUT_DIR
 Safe to run again: finished sets are cached in OUT_DIR_cache, so a stopped run picks up where it left off.
 Rows: [productId, name, set index, number, printing, market, market 30 days ago, market 90 days ago,
-       days the market price changed, TCG Direct low, TCG low]. index.json "days" is how many day to day comparisons that count is out of.
+       days the market price changed, TCG Direct low, TCG low,
+       days since the market price last moved, market price before that move]. index.json "days" is how many day to day comparisons that count is out of.
 Past price files are kept in OUT_DIR_history. TCGCSV limits how many can be downloaded at once, so each run
 adds a few missing days and stops politely when told to wait.
 Needs: pip install py7zr requests --break-system-packages"""
@@ -69,7 +70,8 @@ day, now = archive(0, ids); _, ago30 = archive(30, ids); _, ago90 = archive(90, 
 direct = read(fetch(day), ids, 'directLowPrice'); low = read(fetch(day), ids, 'lowPrice')
 # Count the days each price changed, comparing only back to back days
 for n in range(1, WINDOW + 1): fetch(ago(n))
-moves, seen, days, before = {}, {}, 0, None
+moves, seen, last, days, before = {}, {}, {}, 0, None
+newest = datetime.date.fromisoformat(day)
 for n in range(WINDOW + 1, -1, -1):
     f = f'{hist}/{ago(n)}.7z'
     after = read(f, ids) if os.path.exists(f) else None
@@ -80,7 +82,7 @@ for n in range(WINDOW + 1, -1, -1):
             for sub, m in subs.items():
                 if m is None or old.get(sub) is None: continue
                 k = pid, sub; seen[k] = seen.get(k, 0) + 1
-                if m != old[sub]: moves[k] = moves.get(k, 0) + 1
+                if m != old[sub]: moves[k] = moves.get(k, 0) + 1; last[k] = (newest - datetime.date.fromisoformat(ago(n))).days, old[sub]
     before = after
 print('price activity over', days, 'days', flush=True)
 for f in glob.glob(f'{hist}/*.7z'):
@@ -102,7 +104,8 @@ for cat, (label, slug, least) in GAMES.items():
         for pid, name, num in items:
             for sub, m in (now.get(pid) or {'': None}).items():
                 rows.append([pid, name, i, num, sub, m, ago30.get(pid, {}).get(sub), ago90.get(pid, {}).get(sub),
-                             moves.get((pid, sub), 0) if days and seen.get((pid, sub)) == days else None, direct.get(pid, {}).get(sub), low.get(pid, {}).get(sub)])
+                             moves.get((pid, sub), 0) if days and seen.get((pid, sub)) == days else None, direct.get(pid, {}).get(sub), low.get(pid, {}).get(sub),
+                             *last.get((pid, sub), (None, None))])
     if len(rows) < (0 if 'TCGCSV_BASE' in os.environ else least): sys.exit(f'{label}: only {len(rows)} printings, which looks wrong. Nothing was written.')
     files[slug] = rows; index['games'][label] = {'file': f'prices/{slug}.json', 'sets': sets, 'codes': codes, 'count': len(rows)}
     print(label, len(sets), 'sets,', len(rows), 'printings,', sum(r[5] is not None for r in rows), 'priced,', sum(r[5] is not None and r[6] is not None for r in rows), 'with a trend', flush=True)

@@ -11,7 +11,7 @@ Covers Magic, Pokémon and One Piece.
 3. **Real solds are optional.** Staff can type in TCGplayer's Total Sold, or load a store sales report, and that replaces the estimate.
 4. **Bulk is set aside.** Anything under the bulk price skips the sales estimate.
 
-5. **Low volume alert.** A card that may sell fewer than 10 copies per 30 days gets a warning and a link to check it on TCGplayer by hand. For estimated cards this goes by the low end of the rating, so it covers every dud plus Slow Magic cards. Bulk is skipped, and the alert clears once real solds are typed in.
+5. **Low volume alert.** A card that may sell fewer than 10 copies per 30 days gets a warning and a link to check it on TCGplayer by hand. For estimated cards this goes by the low end of the rating, so it covers every dud plus Slow Magic cards. Bulk is skipped, and the alert clears once real solds are typed in. These cards also show when the market price last moved, which is a hint that one sold, not a sale price. Staff can type in the last sold price from TCGplayer, for the same condition. If it is under market, the offer uses it. TCGCSV has no individual sales, so this cannot be filled in automatically.
 
 TCG low (the cheapest listing) and TCG Direct low are shown next to market price for reference and do not change the offer. TCGCSV does not say what condition or shipping cost is behind either one, so a low far under market may be a played copy. Direct low is the price the seller typed in, which can be under TCGplayer's $0.40 Direct minimum, so the app shows it as at least $0.40. That minimum can be changed on the Rules tab.
 
