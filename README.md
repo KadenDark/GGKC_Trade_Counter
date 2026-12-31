@@ -13,7 +13,9 @@ Covers Magic, Pokémon and One Piece.
 
 5. **Low volume alert.** A card that may sell fewer than 10 copies per 30 days gets a warning and a link to check it on TCGplayer by hand. For estimated cards this goes by the low end of the rating, so it covers every dud plus Slow Magic cards. Bulk is skipped, and the alert clears once real solds are typed in.
 
-TCG Direct low is shown next to market price for reference and does not change the offer. TCGCSV has it for about half of Magic and a quarter of Pokémon printings worth $1 or more, and none for One Piece. A single high Direct listing can sit far above market.
+TCG low (the cheapest listing) and TCG Direct low are shown next to market price for reference and do not change the offer. TCGCSV does not say what condition or shipping cost is behind either one, so a low far under market may be a played copy. Direct low is the price the seller typed in, which can be under TCGplayer's $0.40 Direct minimum, so the app shows it as at least $0.40. That minimum can be changed on the Rules tab.
+
+TCGCSV has Direct low for about half of Magic and a quarter of Pokémon printings worth $1 or more, and none for One Piece. A single high Direct listing can sit far above market.
 
 Every card and every stack has a "How this was decided" section that shows the numbers and cutoffs behind the result.
 
