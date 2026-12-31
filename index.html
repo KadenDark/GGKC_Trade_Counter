@@ -55,7 +55,7 @@ nav [aria-selected=true]{color:var(--tag);border-color:var(--tag)}
 #verdict .st button{border-color:#000}#verdict .st b{font-size:22px}
 #lines .pc{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:4px 12px;align-items:center;margin-top:4px}
 .sp{display:inline-block;color:var(--blue);font-weight:700;font-size:15px;padding:2px 0}#v-sp{border:2px solid var(--blue);border-radius:10px;padding:8px 16px}
-.al{display:inline-block;color:var(--tag);font-weight:700;font-size:15px;padding:4px 0}#v-low{border:2px solid var(--tag);border-radius:10px;padding:8px 16px}#direct{margin-top:4px;white-space:pre-line}
+.al{display:inline-block;color:var(--tag);font-weight:700;font-size:15px;padding:4px 0}#v-low{border:2px solid var(--tag);border-radius:10px;padding:8px 16px}.pr{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:8px;max-width:440px;margin:8px 0;text-align:left}.pr+br{display:none}.pr>span{border:1.5px solid var(--edge);border-radius:8px;background:#000;padding:6px 10px;line-height:1.3}.pr>.m{border-color:var(--tag)}.pr i{display:block;font-style:normal;font-weight:400;font-size:13px;color:var(--mute)}.pr b{font-size:18px;font-weight:700;white-space:nowrap}.pr b.no.no{font-size:15px;font-weight:400;color:var(--mute)}#prices .pr{max-width:none;margin:0}@media(max-width:480px){.pr{grid-template-columns:repeat(auto-fill,minmax(100px,1fr))}.pr>span{padding:6px 8px}.pr b{font-size:16px}}#prices .pr{grid-template-columns:repeat(3,minmax(0,1fr))}#lines .pr b.no.no{font-weight:400}
 .lk{padding:8px 12px;border-color:var(--line)}.lk[aria-pressed=true]{background:var(--tag);border-color:var(--tag);color:#000}
 #adj{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;justify-content:space-between;border-top:1px solid var(--edge);padding-top:12px}#adj p{font-weight:700}#adj p.mute{font-weight:400}
 #tot{border-top:2px solid var(--tag);padding-top:12px}#tot .big{font-size:40px}
@@ -89,7 +89,8 @@ textarea{width:100%;font:inherit;font-size:16px;color:inherit;background:#000;bo
 <div class="h"><label for="set">Set, number, finish</label><input id="set" maxlength="120"></div>
 <div id="pick"><p class="mute" id="pstat"></p><ul id="hits" aria-label="Matching cards"></ul></div>
 <div class="row"><a id="look" target="_blank" rel="noopener" href="https://www.tcgplayer.com/">Look it up on TCGplayer</a><span class="mute" id="last"></span></div>
-<div class="t f"><label for="market">Market price, near mint ($)</label><input id="market" type="number" inputmode="decimal" min="0" step="0.01" required><p class="mute" id="direct" hidden></p></div>
+<div class="f" id="prices" hidden></div>
+<div class="t f"><label for="market">Market price, near mint ($)</label><input id="market" type="number" inputmode="decimal" min="0" step="0.01" required></div>
 <div class="t"><label for="sold" id="soldlab">Units sold</label><input id="sold" type="number" inputmode="decimal" min="0" step="any" required></div>
 <div class="t"><label for="days">In the last</label><select id="days"><option value="7">7 days</option><option value="30">30 days</option><option value="90" selected>3 months</option></select></div>
 <div class="t f"><label for="trend">Price trend</label><select id="trend"><option value="">Not checked</option><option value="up">Rising</option><option value="flat">Steady</option><option value="down">Falling</option><option value="crash">Falling fast</option></select></div>
@@ -210,6 +211,8 @@ const lowTag=c=>`<a class="al" target="_blank" rel="noopener" href="${esc(tcgUrl
 // TCGCSV gives the price a Direct seller typed in. TCGplayer raises it to the Direct minimum when it sells.
 const dlow=c=>c.direct==null?null:Math.max(c.direct,S.directMin);
 const lows=c=>(c.low!=null?', TCG low '+usd(c.low):'')+(c.direct!=null?', Direct low '+usd(dlow(c)):'');
+// One box per price. A card from the price list always gets all three, so the boxes line up down the page.
+const tiles=c=>{const t=(n,v,k='')=>v==null&&!c.pid?'':`<span${k}><i>${n}</i> ${v==null?'<b class="no">None</b>':`<b>${usd(v)}</b>`}</span>`;return`<span class="pr">${t('Market',c.market,' class="m"')}${t('TCG low',c.low)}${t('Direct low',dlow(c))}</span>`};
 const each=n=>n&&n<.01?(n*100).toFixed(1)+'¢':usd(n);
 
 function verdict(){
@@ -221,7 +224,7 @@ function verdict(){
  {const on=ok&&r.pct!=null;$('v-pct').hidden=!on;if(on){$('v-p').textContent=r.pct+'%';$('v-dn').disabled=r.pct<=0;$('v-up').disabled=r.pct>=100;$('v-sug').textContent=lock!=null?`Suggested ${r.base}%.`:D.adj?`Suggested ${r.base}%, moved with the trade.`:'The suggested value.';$('v-rs').hidden=lock==null}}
  $('v-sp').hidden=!(ok&&c.staple);$('v-sp').innerHTML=ok?star(c):'';
  $('v-low').hidden=!(ok&&low(c));$('v-low').innerHTML=ok&&low(c)?lowTag(c):'';
- $('direct').hidden=!picked;$('direct').textContent=!picked?'':(c.low!=null?'TCG low '+usd(c.low):'No TCG low')+'\n'+(c.direct!=null?'Direct low '+usd(dlow(c)):'No Direct price');
+ $('prices').hidden=!picked;$('prices').innerHTML=picked?tiles(c):'';
  $('v-route').textContent=ok&&r.buy?routeText(r).join(', ').replace(/^./,x=>x.toUpperCase())+'.':'';
  const G=forGame(S,c.game),w=c.src==='shop'?'Shop':'Min',z=[['niche','Niche','under '+G['slow'+w]],['slow','Slow',G['slow'+w]+'+'],['steady','Steady',G['steady'+w]+'+'],['fast','Fast',G['fast'+w]+'+']];
  {const o=$('v-how').querySelector('details')?.open;$('v-how').innerHTML=ok?howBox(explain(c,r)):'';if(o&&ok)$('v-how').firstChild.open=true}
@@ -242,7 +245,7 @@ const unask=()=>{for(const e of document.getElementsByName('age'))e.checked=fals
 
 function ticket(){
  const L=D.lines,has=L.length>0,t=totals();$('empty').hidden=has;$('pay').hidden=!has;$('wipe').hidden=!has;
- $('lines').innerHTML=L.map((l,i)=>`<li><div><b>${esc(l.name)}</b> ${esc(l.set)}<div class="mute">${esc(l.game)}, ${esc(CN[l.cond])}, ${l.buy} of ${l.qty}${lows(l)}</div>${star(l)}${star(l)&&low(l)?'<br>':''}${low(l)?lowTag(l):''}</div><div class="p">${usd(l.credit*l.buy)}</div><div class="act"><span class="rt">${l.store?`<i>Store ${l.store}</i>`:''}${l.online?`<i class="i-online">TCGplayer ${l.online}</i>`:''}${l.bulk?`<i>Bulk ${l.bulk}</i>`:''}${l.pass?`<i class="i-pass">Pass ${l.pass}</i>`:''}</span><span><button type="button" class="txt" data-e="${i}" aria-label="Edit ${esc(l.name)}">Edit</button><button type="button" class="txt" data-x="${i}" aria-label="Remove ${esc(l.name)}">Remove</button></span></div>${l.pct==null?'':`<div class="pc"><span class="st"><button type="button" id="pd-${i}" data-p="${i}" data-d="-5" ${l.pct<=0?'disabled':''} aria-label="Lower ${esc(l.name)} by 5% and lock it">−</button><b>${l.pct}%</b><button type="button" id="pu-${i}" data-p="${i}" data-d="5" ${l.pct>=100?'disabled':''} aria-label="Raise ${esc(l.name)} by 5% and lock it">+</button></span><button type="button" class="lk" id="lk-${i}" data-l="${i}" aria-pressed="${l.lock!=null}" aria-label="Lock ${esc(l.name)} at ${l.pct}%">${l.lock!=null?'Locked':'Lock'}</button>${l.pct!==l.base?`<span class="mute">Suggested ${l.base}%</span>`:''}</div>`}</li>`).join('');
+ $('lines').innerHTML=L.map((l,i)=>`<li><div><b>${esc(l.name)}</b> ${esc(l.set)}<div class="mute">${esc(l.game)}, ${esc(CN[l.cond])}, ${l.buy} of ${l.qty}</div>${tiles(l)}${star(l)}${star(l)&&low(l)?'<br>':''}${low(l)?lowTag(l):''}</div><div class="p">${usd(l.credit*l.buy)}</div><div class="act"><span class="rt">${l.store?`<i>Store ${l.store}</i>`:''}${l.online?`<i class="i-online">TCGplayer ${l.online}</i>`:''}${l.bulk?`<i>Bulk ${l.bulk}</i>`:''}${l.pass?`<i class="i-pass">Pass ${l.pass}</i>`:''}</span><span><button type="button" class="txt" data-e="${i}" aria-label="Edit ${esc(l.name)}">Edit</button><button type="button" class="txt" data-x="${i}" aria-label="Remove ${esc(l.name)}">Remove</button></span></div>${l.pct==null?'':`<div class="pc"><span class="st"><button type="button" id="pd-${i}" data-p="${i}" data-d="-5" ${l.pct<=0?'disabled':''} aria-label="Lower ${esc(l.name)} by 5% and lock it">−</button><b>${l.pct}%</b><button type="button" id="pu-${i}" data-p="${i}" data-d="5" ${l.pct>=100?'disabled':''} aria-label="Raise ${esc(l.name)} by 5% and lock it">+</button></span><button type="button" class="lk" id="lk-${i}" data-l="${i}" aria-pressed="${l.lock!=null}" aria-label="Lock ${esc(l.name)} at ${l.pct}%">${l.lock!=null?'Locked':'Lock'}</button>${l.pct!==l.base?`<span class="mute">Suggested ${l.base}%</span>`:''}</div>`}</li>`).join('');
  {const f=free(),n=sum(f,l=>l.buy),w=sum(f,l=>l.v*l.buy),lk=L.some(l=>l.lock!=null),avg=w?sum(f,l=>l.v*l.buy*l.pct)/w:0,mix=new Set(f.map(l=>l.pct)).size>1;
  $('adj').hidden=!L.some(l=>l.pct!=null);$('g-lab').textContent=!f.length?'Every card is locked':lk?n===1?"The other card":`The other ${n} cards`:'Whole trade';
  $('g-p').textContent=f.length?Math.round(avg)+'%':'–';$('g-dn').disabled=!f.some(l=>l.pct>0);$('g-up').disabled=!f.some(l=>l.pct<100);
@@ -414,7 +417,7 @@ function drawStack(next){const L=D.stack;J=L.map(judge);if(!L.length)more=false;
  const G={take:[],check:[],bulk:[],dud:[]};J.forEach((j,i)=>G[['pick','price','staple'].includes(j.k)?'check':j.k].push(i));
  const val=i=>L[i].market??1e9;for(const g of Object.values(G))g.sort((a,b)=>val(b)-val(a));const cnt=A=>A.reduce((a,i)=>a+L[i].qty,0);
  const real=i=>J[i].c.noSold?`<button type="button" class="txt" data-ck="${i}" style="padding-left:0">Use real solds instead</button>`:'';
- const li=i=>{const x=L[i],j=J[i],c=j.c,nm=`<span><b>${x.qty} × ${esc(x.name)}</b> <span class="mute">${esc(full(x))}${full(x)?', ':''}${esc(CN[x.cond])}${x.market==null?'':', market '+usd(x.market)+lows(x)}</span>`,rm=`<button type="button" class="txt" data-rm="${i}" aria-label="Remove ${esc(x.name)}">Remove</button>`;
+ const li=i=>{const x=L[i],j=J[i],c=j.c,nm=`<span><b>${x.qty} × ${esc(x.name)}</b> <span class="mute">${esc(full(x))}${full(x)?', ':''}${esc(CN[x.cond])}</span>${x.market==null?'':tiles(x)}`,rm=`<button type="button" class="txt" data-rm="${i}" aria-label="Remove ${esc(x.name)}">Remove</button>`;
   if(j.k==='staple')return`<li>${nm}<br>${chip(c)} <span class="mute">${esc(salesText(c,j.r))}</span><br>${star(c)}${low(c)?'<br>'+lowTag(c):''}${howBox(explain(c,j.r),real(i))}</span><span></span><div class="in"><button type="button" data-fo="${i}" aria-label="Take ${esc(x.name)}">Take${x.qty>1?' '+Math.min(x.qty,S.stapleMax)+' of '+x.qty:''} at ${S.slowCredit}%</button><button type="button" class="txt" data-no="${i}" aria-label="Pass on ${esc(x.name)}">Pass</button></div></li>`;
   if(j.k==='take')return`<li>${nm}<br>${chip(c)} <span class="mute">${esc(salesText(c,j.r))}${j.r.pass?`. Take ${j.r.buy} of ${x.qty}`:''}${c.look?'. Valuable, so a second look is worth it':''}</span>${c.staple?'<br>'+star(c):''}${low(c)?'<br>'+lowTag(c):''}${howBox(explain(c,j.r),real(i))}</span><span>${usd(j.r.credit*j.r.buy)}</span></li>`;
   if(j.k==='bulk')return`<li>${nm}${howBox(explain(c,j.r))}</span><span>${usd(j.r.credit*j.r.buy)}</span></li>`;
