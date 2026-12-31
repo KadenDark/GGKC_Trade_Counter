@@ -11,6 +11,10 @@ Covers Magic, Pokémon and One Piece.
 3. **Real solds are optional.** Staff can type in TCGplayer's Total Sold, or load a store sales report, and that replaces the estimate.
 4. **Bulk is set aside.** Anything under the bulk price skips the sales estimate.
 
+5. **Low volume alert.** A card that may sell fewer than 10 copies per 30 days gets a warning and a link to check it on TCGplayer by hand. For estimated cards this goes by the low end of the rating, so it covers every dud plus Slow Magic cards. Bulk is skipped, and the alert clears once real solds are typed in.
+
+TCG Direct low is shown next to market price for reference and does not change the offer. TCGCSV has it for about half of Magic and a quarter of Pokémon printings worth $1 or more, and none for One Piece. A single high Direct listing can sit far above market.
+
 Every card and every stack has a "How this was decided" section that shows the numbers and cutoffs behind the result.
 
 Each game has its own cutoffs, because the same number of sales means different things in each. The first three columns are near mint copies sold on TCGplayer per 30 days. The last three are the share of days the price changed.
