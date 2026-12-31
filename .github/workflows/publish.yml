@@ -74,6 +74,15 @@ jobs:
           echo "::warning::Those prices were not up after 30 minutes, so this run uses the newest ones available"
       # If this fails, nothing is published and the last good version stays up
       - run: python3 -u tools/refresh_prices.py build/prices
+      # Card counts from past tournaments, because some decklists are only public for a week or two
+      - uses: actions/cache@v6
+        with:
+          path: build/prices_play
+          key: play-counts-${{ github.run_id }}
+          restore-keys: play-counts-
+      # Staples are a bonus, so a problem here never holds up the prices
+      - run: python3 -u tools/staples.py build/prices
+        continue-on-error: true
       - run: |
           mkdir -p site
           cp -r build/prices site/prices
@@ -92,5 +101,6 @@ jobs:
           cd build/prices
           git init -q -b data
           git add index.json magic.json pokemon.json onepiece.json
+          if [ -f staples.json ]; then git add staples.json; fi
           git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -q -m "Price lists $(date -u +%F)"
           git push -q -f "https://x-access-token:$TOKEN@github.com/${{ github.repository }}.git" data

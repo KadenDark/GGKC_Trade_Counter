@@ -17,6 +17,16 @@ TCG low (the cheapest listing) and TCG Direct low are shown next to market price
 
 TCGCSV has Direct low for about half of Magic and a quarter of Pokémon printings worth $1 or more, and none for One Piece. A single high Direct listing can sit far above market.
 
+6. **Format staples.** Cards people play a lot get a star. A staple the app would call a dud goes to "Your call" instead, unless its price is falling fast. Taking one uses the Slow rate, and no more than 2 copies.
+
+| Game | Where staples come from | Starred when |
+|---|---|---|
+| Magic | EDHREC popularity for Commander, from [Scryfall](https://scryfall.com) | Top 500 |
+| Pokémon | Standard tournament decklists from [Limitless TCG](https://limitlesstcg.com), last 30 days | In 10% of decks |
+| One Piece | Tournament decklists from Limitless TCG, last 30 days | In 10% of decks |
+
+Being a staple is about the card, not the printing, so an expensive foil of a popular card can still sell slowly. Standard, Modern and Pioneer are not covered. Most One Piece lists come from one online tournament series. No player names are kept, only card counts.
+
 Every card and every stack has a "How this was decided" section that shows the numbers and cutoffs behind the result.
 
 Each game has its own cutoffs, because the same number of sales means different things in each. The first three columns are near mint copies sold on TCGplayer per 30 days. The last three are the share of days the price changed.
@@ -43,6 +53,7 @@ Every cutoff and percentage can be changed on the Rules tab. The numbers in the 
 |---|---|
 | `index.html` | The whole app: page, styles and code in one file, with no build step |
 | `tools/refresh_prices.py` | Builds the price lists from [TCGCSV](https://tcgcsv.com) |
+| `tools/staples.py` | Works out which printings are format staples |
 | `.github/workflows/publish.yml` | Builds the prices and publishes the site to GitHub Pages every day |
 
 The price lists are about 14 MB and change daily, so they are not stored in the repo.
@@ -62,6 +73,7 @@ Anyone with the link can open the page and see the starter percentages, so it is
 ```bash
 pip install py7zr requests
 python3 tools/refresh_prices.py prices
+python3 tools/staples.py prices
 python3 -m http.server 8000
 ```
 
