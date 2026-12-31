@@ -1,0 +1,15 @@
+name: Probe play data
+on: {push: {branches: [probe]}}
+permissions: {contents: write}
+jobs:
+  p:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - run: pip install -q requests; python3 probe.py
+      - env: {TOKEN: "${{ github.token }}"}
+        run: |
+          cd out; git init -q -b probe-out; git add .
+          git -c user.name=bot -c user.email=bot@users.noreply.github.com commit -qm probe
+          git push -qf "https://x-access-token:$TOKEN@github.com/${{ github.repository }}.git" probe-out
